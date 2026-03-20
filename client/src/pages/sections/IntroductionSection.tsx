@@ -1,21 +1,43 @@
 import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
 
 export const IntroductionSection = (): JSX.Element => {
   return (
     <section 
-      className="w-full h-[585px] flex items-center justify-center"
-      style={{
-        backgroundImage: `
-          linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 100%),
-          linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%),
-          url(/figmaAssets/hero-bg.png)
-        `,
-        backgroundPosition: "center",
-        backgroundSize: "cover",
-        backgroundAttachment: "fixed"
-      }}
+      className="w-full h-[585px] flex items-center justify-center overflow-hidden relative"
     >
-      <div className="flex flex-col w-full max-w-[866px] items-center justify-center gap-[35px] px-4">
+      {/* Animated background container */}
+      <motion.div
+        className="absolute inset-0"
+        style={{
+          backgroundImage: `url(/figmaAssets/hero-bg.png)`,
+          backgroundPosition: "center",
+          backgroundSize: "cover",
+        }}
+        animate={{
+          scale: [1, 1.05, 1],
+          y: [0, -10, 0],
+        }}
+        transition={{
+          duration: 8,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      />
+
+      {/* Gradient overlays */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: `
+            linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 100%),
+            linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)
+          `,
+        }}
+      />
+
+      {/* Content */}
+      <div className="flex flex-col w-full max-w-[866px] items-center justify-center gap-[35px] px-4 relative z-10">
         {/* Main heading */}
         <h1 className="self-stretch [font-family:'Inter',Helvetica] font-normal text-white text-7xl text-center tracking-[-2.30px] leading-[72px] whitespace-nowrap">
           Black Innovation Zone
