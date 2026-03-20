@@ -31,7 +31,8 @@ export const IntroductionSection = (): JSX.Element => {
         style={{
           backgroundImage: `
             linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 100%),
-            linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)
+            linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%),
+            linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 35%, rgba(0,0,0,0.55) 65%, rgba(0,0,0,0) 100%)
           `,
         }}
       />
