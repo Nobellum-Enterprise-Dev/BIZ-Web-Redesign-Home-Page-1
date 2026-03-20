@@ -189,10 +189,10 @@ export const AboutPage = (): JSX.Element => {
       </section>
 
       {/* ── BIZ Team ─────────────────────────────────────────────── */}
-      <section className="w-full bg-black px-20 py-24">
-        <div className="max-w-[1280px] mx-auto flex flex-col gap-16 items-center">
+      <section className="w-full bg-black px-4 sm:px-8 lg:px-20 py-14">
+        <div className="max-w-[1280px] mx-auto flex flex-col gap-8 items-center">
           <h2 className="font-bold text-white text-4xl tracking-tight text-center">BIZ Team</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
             {teamOrgs.map((org) => (
               <div
                 key={org.name}
