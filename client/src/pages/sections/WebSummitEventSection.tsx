@@ -16,12 +16,12 @@ export const WebSummitEventSection = (): JSX.Element => {
       >
         <div className="flex flex-col w-full max-w-[672px] items-center justify-center gap-7">
           {/* Heading */}
-          <h2 className="self-stretch [font-family:'Inter',Helvetica] font-bold text-white text-4xl text-center tracking-[-1.40px] leading-9 whitespace-nowrap">
+          <h2 className="self-stretch font-bold text-white text-4xl text-center tracking-[-1.40px] leading-9 whitespace-nowrap">
             Stay in The Zone
           </h2>
 
           {/* Subtitle */}
-          <p className="self-stretch [font-family:'Inter',Helvetica] font-normal text-gray-300 text-lg text-center tracking-[0] leading-[1.5]">
+          <p className="self-stretch font-normal text-gray-300 text-lg text-center tracking-[0] leading-[1.5]">
             Get exclusive updates, success stories, and early access to our
             events right in your inbox.
           </p>
@@ -34,12 +34,12 @@ export const WebSummitEventSection = (): JSX.Element => {
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-[254px] h-[54px] bg-white rounded-lg border border-solid border-gray-200 [font-family:'Inter',Helvetica] font-normal text-[#adaebc] text-lg tracking-[0] leading-7 placeholder:text-[#adaebc] placeholder:text-lg"
+              className="w-[254px] h-[54px] bg-white rounded-lg border border-solid border-gray-200 font-normal text-[#adaebc] text-lg tracking-[0] leading-7 placeholder:text-[#adaebc] placeholder:text-lg"
             />
 
             {/* Join Now button */}
             <Button
-              className="w-32 h-[54px] rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-600 [font-family:'Inter',Helvetica] font-medium text-white text-base text-center tracking-[0] leading-normal whitespace-nowrap h-auto"
+              className="w-32 h-[54px] rounded-lg bg-white hover:bg-gray-200 border-0 font-medium text-black text-base text-center tracking-[0] leading-normal whitespace-nowrap"
               onClick={() => {}}
             >
               JOIN NOW

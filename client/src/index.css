@@ -104,6 +104,19 @@
   }
 }
 
+@keyframes marquee-seamless {
+  0% {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee-seamless {
+  animation: marquee-seamless var(--duration, 30s) linear infinite;
+}
+
 @keyframes marquee-vertical {
   0% {
     transform: translateY(0);
@@ -194,6 +207,7 @@
   html {
     scrollbar-width: none;
     -ms-overflow-style: none;
+    scroll-behavior: smooth;
   }
 
   html::-webkit-scrollbar {
@@ -202,6 +216,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: 'Poppins', Helvetica, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }

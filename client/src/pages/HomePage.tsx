@@ -22,7 +22,7 @@ const partnerLogos = [
 
 export const HomePage = (): JSX.Element => {
   return (
-    <div className="flex flex-col items-center justify-center relative bg-black border-2 border-solid border-[#ced4da] w-full">
+    <div className="flex flex-col items-center justify-center relative bg-black w-full">
       <div className="flex flex-col items-center justify-center relative w-full">
         {/* Hero Section */}
         <HeroSection />
@@ -32,14 +32,18 @@ export const HomePage = (): JSX.Element => {
 
         {/* Meet Our Partners Banner */}
         <section className="flex flex-col items-center gap-8 px-0 py-24 relative w-full bg-black">
-          <h2 className="w-full [font-family:'Poppins',Helvetica] font-bold text-[#f9f9f9] text-5xl text-center tracking-[0] leading-[normal]">
+          <h2 className="w-full font-bold text-[#f9f9f9] text-5xl text-center tracking-[0] leading-[normal]">
             Meet our partners
           </h2>
 
-          {/* Partner logos row — horizontally scrollable */}
-          <div className="w-full overflow-x-auto">
-            <div className="flex flex-row gap-4 px-4 min-w-max">
-              {partnerLogos.map((logo, index) => (
+          {/* Partner logos row — auto-scrolling marquee */}
+          <div className="w-full overflow-hidden relative">
+            {/* Left fade */}
+            <div className="absolute left-0 top-0 h-full w-24 bg-gradient-to-r from-black to-transparent pointer-events-none z-10" />
+            {/* Right fade */}
+            <div className="absolute right-0 top-0 h-full w-24 bg-gradient-to-l from-black to-transparent pointer-events-none z-10" />
+            <div className="flex gap-4 animate-marquee-seamless" style={{ "--duration": "30s" } as React.CSSProperties}>
+              {[...partnerLogos, ...partnerLogos].map((logo, index) => (
                 <img
                   key={`partner-logo-${index}`}
                   src={logo.src}
@@ -53,20 +57,20 @@ export const HomePage = (): JSX.Element => {
           </div>
         </section>
 
-        {/* Partners Showcase Section */}
-        <PartnersShowcaseSection />
+        {/* Partners Showcase Section — #about */}
+        <div id="about" className="w-full"><PartnersShowcaseSection /></div>
 
         {/* Services Overview Section */}
         <ServicesOverviewSection />
 
-        {/* Call To Action Section */}
-        <CallToActionSection />
+        {/* Call To Action Section — #speakers */}
+        <div id="speakers" className="w-full"><CallToActionSection /></div>
 
-        {/* Partnership Call Section */}
-        <PartnershipCallSection />
+        {/* Partnership Call Section — #sponsors */}
+        <div id="sponsors" className="w-full"><PartnershipCallSection /></div>
 
-        {/* Web Summit Event Section */}
-        <WebSummitEventSection />
+        {/* Web Summit Event Section — #schedule */}
+        <div id="schedule" className="w-full"><WebSummitEventSection /></div>
 
         {/* Newsletter Subscription Section */}
         <NewsletterSubscriptionSection />
