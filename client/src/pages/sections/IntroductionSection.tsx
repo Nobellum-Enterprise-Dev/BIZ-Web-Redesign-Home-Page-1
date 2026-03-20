@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 
 export const IntroductionSection = (): JSX.Element => {
   return (
-    <section className="w-full h-[585px] flex items-center justify-center bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,rgba(0,0,0,1)_100%),linear-gradient(180deg,rgba(0,0,0,1)_0%,rgba(0,0,0,0)_100%),url(/figmaAssets/hero-background.jpg)_50%_50%_/_cover]">
+    <section className="w-full h-[585px] flex items-center justify-center bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,rgba(0,0,0,1)_100%),linear-gradient(180deg,rgba(0,0,0,1)_0%,rgba(0,0,0,0)_100%),url(/figmaAssets/hero-bg.png)_50%_50%_/_cover]">
       <div className="flex flex-col w-full max-w-[866px] items-center justify-center gap-[35px] px-4">
         {/* Main heading */}
         <h1 className="self-stretch [font-family:'Inter',Helvetica] font-normal text-white text-7xl text-center tracking-[-2.30px] leading-[72px] whitespace-nowrap">
