@@ -74,7 +74,7 @@ export const WebSummitEventSection = (): JSX.Element => {
             />
 
             <Button
-              className="w-32 h-[54px] rounded-lg bg-[#6C63FF] hover:bg-[#5b54d6] border-0 font-medium text-white text-base text-center tracking-[0] leading-normal whitespace-nowrap"
+              className="w-32 h-[54px] rounded-lg bg-gray-800 hover:bg-gray-700 border-0 font-medium text-white text-base text-center tracking-[0] leading-normal whitespace-nowrap"
               onClick={() => {}}
             >
               JOIN NOW
