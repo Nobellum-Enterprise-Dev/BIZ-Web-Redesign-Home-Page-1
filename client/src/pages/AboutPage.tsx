@@ -122,8 +122,8 @@ export const AboutPage = (): JSX.Element => {
       </section>
 
       {/* ── Our Mission ──────────────────────────────────────────── */}
-      <section className="w-full bg-[#0d0d0d] px-16 py-24">
-        <div className="max-w-[1280px] mx-auto flex flex-wrap gap-12 items-stretch">
+      <section className="w-full bg-[#0d0d0d] px-16 py-10">
+        <div className="max-w-[1280px] mx-auto flex flex-wrap gap-6 items-stretch">
           <div className="flex-1 min-w-[340px] bg-[#171717] rounded-[40px] p-12 flex flex-col gap-8 justify-center">
             <h2 className="font-semibold text-[#e5e5e5] text-6xl leading-none">Our Mission</h2>
             <p className="text-white/50 text-xl leading-relaxed">
@@ -142,8 +142,8 @@ export const AboutPage = (): JSX.Element => {
       </section>
 
       {/* ── Our Vision ───────────────────────────────────────────── */}
-      <section className="w-full bg-[#0d0d0d] px-16 py-24 border-t border-white/5">
-        <div className="max-w-[1280px] mx-auto flex flex-wrap gap-12 items-stretch">
+      <section className="w-full bg-[#0d0d0d] px-16 py-10 border-t border-white/5">
+        <div className="max-w-[1280px] mx-auto flex flex-wrap gap-6 items-stretch">
           <div className="flex-1 min-w-[340px] min-h-[340px] rounded-[40px] overflow-hidden">
             <img
               src="/figmaAssets/about-section-vision.png"
@@ -162,8 +162,8 @@ export const AboutPage = (): JSX.Element => {
       </section>
 
       {/* ── Our Values ───────────────────────────────────────────── */}
-      <section className="w-full bg-[#0d0d0d] px-16 py-24 border-t border-white/5">
-        <div className="max-w-[1280px] mx-auto flex flex-wrap gap-12 items-stretch">
+      <section className="w-full bg-[#0d0d0d] px-16 py-10 border-t border-white/5">
+        <div className="max-w-[1280px] mx-auto flex flex-wrap gap-6 items-stretch">
           <div className="flex-1 min-w-[260px] min-h-[340px] rounded-[20px] overflow-hidden">
             <img
               src="/figmaAssets/about-section-values-left.png"
