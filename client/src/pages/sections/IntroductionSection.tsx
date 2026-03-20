@@ -1,0 +1,31 @@
+import { Button } from "@/components/ui/button";
+
+export const IntroductionSection = (): JSX.Element => {
+  return (
+    <section className="w-full h-[585px] flex items-center justify-center bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,rgba(0,0,0,1)_100%),linear-gradient(180deg,rgba(0,0,0,1)_0%,rgba(0,0,0,0)_100%),url(../figmaAssets/section.png)_50%_50%_/_cover]">
+      <div className="flex flex-col w-full max-w-[866px] items-center justify-center gap-[35px] px-4">
+        {/* Main heading */}
+        <h1 className="self-stretch [font-family:'Inter',Helvetica] font-normal text-white text-7xl text-center tracking-[-2.30px] leading-[72px] whitespace-nowrap">
+          Black Innovation Zone
+        </h1>
+
+        {/* Description paragraph */}
+        <p className="self-stretch [font-family:'Inter',Helvetica] font-light text-gray-300 text-xl text-center tracking-[0] leading-[25px]">
+          A vibrant hub where Black entrepreneurs, innovators, and tech leaders
+          unite to share ideas, collaborate, and forge impactful connections.
+          Our participation in prominent conferences such as Elevate and
+          Collision offers an unparalleled opportunity for networking, securing
+          funding, and fostering growth.
+        </p>
+
+        {/* CTA Button */}
+        <Button
+          variant="outline"
+          className="h-auto w-[232.64px] min-h-[52px] rounded-xl border border-solid border-white bg-transparent text-white [font-family:'Inter',Helvetica] font-medium text-base text-center tracking-[0] leading-normal whitespace-nowrap hover:bg-white/10 hover:text-white px-6 py-[17px]"
+        >
+          JOIN WEB SUMMIT 2025
+        </Button>
+      </div>
+    </section>
+  );
+};
