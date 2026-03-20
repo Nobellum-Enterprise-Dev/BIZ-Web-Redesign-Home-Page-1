@@ -50,7 +50,7 @@ export const HomePage = (): JSX.Element => {
                   alt={logo.alt}
                   width={180}
                   height={131}
-                  className="rounded-[20px] border border-solid border-[#f9f9f9] flex-shrink-0 object-cover"
+                  className="rounded-2xl border border-solid border-white/20 flex-shrink-0 object-cover"
                 />
               ))}
             </div>

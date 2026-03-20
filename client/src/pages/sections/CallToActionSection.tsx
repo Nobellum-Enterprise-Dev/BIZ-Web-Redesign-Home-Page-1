@@ -2,47 +2,47 @@ import { Button } from "@/components/ui/button";
 
 export const CallToActionSection = (): JSX.Element => {
   return (
-    <section className="w-full bg-black py-16">
-      <div className="max-w-[1190px] mx-auto flex flex-col md:flex-row items-center gap-16 px-4">
+    <section className="w-full bg-black py-20">
+      <div className="max-w-[1190px] mx-auto flex flex-col md:flex-row items-center gap-16 px-8">
         {/* Poster Image */}
         <div
-          className="flex-shrink-0 w-[482px] h-[550px] rounded-[18px] bg-[url(/figmaAssets/main-poster-png.png)] bg-cover bg-center"
+          className="flex-shrink-0 w-[460px] h-[520px] rounded-2xl bg-[url(/figmaAssets/main-poster-png.png)] bg-cover bg-center border border-white/10"
           role="img"
           aria-label="Black Innovation Zone Web Summit Vancouver poster"
         />
 
         {/* Text Content */}
-        <div className="flex flex-col gap-0 w-full max-w-[608px]">
+        <div className="flex flex-col gap-0 w-full max-w-[580px]">
           {/* Upcoming Event Badge */}
-          <div className="inline-flex items-center justify-center bg-[#292929] rounded px-2.5 py-1 w-fit mb-[31px]">
-            <span className="font-medium text-[#f1f1f1] text-sm tracking-[0] leading-[normal] whitespace-nowrap">
-              UPCOMING EVENT
+          <div className="inline-flex items-center bg-zinc-900 border border-white/10 rounded-full px-4 py-1.5 w-fit mb-8">
+            <span className="font-semibold text-zinc-300 text-xs tracking-widest uppercase">
+              Upcoming Event
             </span>
           </div>
 
           {/* Heading */}
-          <h2 className="font-bold text-white text-5xl tracking-[-1.70px] leading-[48px] mb-10">
+          <h2 className="font-bold text-white text-5xl tracking-tight leading-[1.1] mb-6">
             Web Summit Vancouver 2025
           </h2>
 
           {/* Description */}
-          <p className="font-normal text-gray-300 text-lg tracking-[0] leading-[25px] mb-[37px]">
+          <p className="font-normal text-zinc-400 text-lg leading-relaxed mb-10">
             Join us this May as we bring Black Innovation to Web Summit
-            Vancouver! Experience groundbreaking presentations, networking
+            Vancouver. Experience groundbreaking presentations, networking
             opportunities, and innovative showcases.
           </p>
 
           {/* Buttons */}
-          <div className="flex items-center gap-6">
-            <Button className="h-[54px] px-6 rounded-lg bg-[#292929] hover:bg-[#3a3a3a] border-0 font-medium text-white text-base tracking-[0] leading-[normal] whitespace-nowrap">
-              VOLUNTEER NOW
+          <div className="flex items-center gap-4">
+            <Button className="h-[52px] px-8 rounded-full bg-white hover:bg-zinc-200 border-0 font-semibold text-black text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200">
+              Volunteer Now
             </Button>
 
             <Button
               variant="outline"
-              className="h-[54px] px-6 rounded-lg bg-transparent border border-solid border-white hover:bg-white/10 font-medium text-white text-base tracking-[0] leading-[normal] whitespace-nowrap"
+              className="h-[52px] px-8 rounded-full bg-transparent border border-white/30 hover:bg-white/10 font-semibold text-white text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200"
             >
-              VIEW SCHEDULE
+              View Schedule
             </Button>
           </div>
         </div>
