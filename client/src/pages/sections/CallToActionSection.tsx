@@ -38,12 +38,11 @@ export const CallToActionSection = (): JSX.Element => {
               Volunteer Now
             </Button>
 
-            <Button
-              variant="outline"
-              className="h-[52px] px-8 rounded-full bg-transparent border border-white/30 hover:bg-white/10 font-semibold text-white text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200"
+            <button
+              className="h-[52px] px-8 rounded-full bg-transparent border border-white/30 hover:bg-white/10 font-semibold text-white text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/50 cursor-pointer"
             >
               View Schedule
-            </Button>
+            </button>
           </div>
         </div>
       </div>
