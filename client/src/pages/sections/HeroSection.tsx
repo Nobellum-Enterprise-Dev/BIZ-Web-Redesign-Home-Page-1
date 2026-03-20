@@ -1,54 +1,70 @@
+import { Menu } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 
 const navLinks = [
-  { label: "HOME" },
-  { label: "ABOUT" },
-  { label: "WEB SUMMIT 2025" },
-  { label: "PARTNER WITH US" },
-  { label: "GET INVOLVED" },
+  { label: "About" },
+  { label: "Speakers" },
+  { label: "Schedule" },
+  { label: "Sponsors" },
 ];
 
 export const HeroSection = (): JSX.Element => {
-  const [activeNav, setActiveNav] = useState("HOME");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="w-full bg-transparent py-4">
-      <div className="flex items-center justify-between px-8">
+    <header className="w-full bg-transparent py-4 relative z-20">
+      <div className="flex items-center justify-between px-6 md:px-12 max-w-7xl mx-auto">
         {/* Logo */}
         <div className="flex items-center flex-shrink-0">
-          <img 
-            src="/figmaAssets/back-innovation-zone-logo-png.png" 
+          <img
+            src="/figmaAssets/back-innovation-zone-logo-png.png"
             alt="Black Innovation Zone logo"
-            width={95}
-            height={60}
-            className="object-cover"
+            width={64}
+            height={40}
+            className="object-contain"
           />
         </div>
 
-        {/* Navigation */}
-        <nav className="flex items-center gap-8">
+        {/* Desktop Navigation */}
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
           {navLinks.map((link) => (
-            <button
+            <a
               key={link.label}
-              onClick={() => setActiveNav(link.label)}
-              className={`[font-family:'Inter',Helvetica] font-medium text-white text-base tracking-[0] leading-[normal] whitespace-nowrap bg-transparent border-none cursor-pointer hover:opacity-80 transition-opacity focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent outline-none ${
-                activeNav === link.label ? "opacity-100" : "opacity-90"
-              }`}
+              href={`#${link.label.toLowerCase()}`}
+              data-testid={`nav-link-${link.label.toLowerCase()}`}
+              className="font-light text-zinc-400 text-sm tracking-wide whitespace-nowrap hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent outline-none rounded"
             >
               {link.label}
-            </button>
+            </a>
           ))}
-
-          {/* Subscribe Button */}
-          <Button
-            variant="outline"
-            className="h-auto bg-transparent border border-solid border-white text-white [font-family:'Inter',Helvetica] font-medium text-base tracking-[0] leading-[normal] whitespace-nowrap hover:bg-white hover:text-black transition-colors px-5 py-2 rounded-lg"
-          >
-            SUBSCRIBE
-          </Button>
         </nav>
+
+        {/* Mobile menu toggle */}
+        <button
+          className="md:hidden text-zinc-400 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-white outline-none rounded"
+          aria-label="Open menu"
+          data-testid="button-mobile-menu"
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          <Menu className="w-6 h-6" />
+        </button>
       </div>
+
+      {/* Mobile menu */}
+      {menuOpen && (
+        <div className="md:hidden flex flex-col gap-4 px-6 pt-4 pb-6">
+          {navLinks.map((link) => (
+            <a
+              key={link.label}
+              href={`#${link.label.toLowerCase()}`}
+              className="text-zinc-400 hover:text-white transition-colors text-sm"
+              onClick={() => setMenuOpen(false)}
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+      )}
     </header>
   );
 };
