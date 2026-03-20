@@ -36,7 +36,6 @@ export const IntroductionSection = (): JSX.Element => {
           ease: "easeInOut",
         }}
       />
-
       {/* Gradient overlays */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -48,11 +47,10 @@ export const IntroductionSection = (): JSX.Element => {
           `,
         }}
       />
-
       {/* Content */}
       <div className="flex flex-col w-full max-w-[866px] items-center justify-center gap-[35px] px-4 relative z-10">
         {/* Main heading */}
-        <h1 className="self-stretch font-normal text-white text-7xl text-center tracking-[-2.30px] leading-[72px] whitespace-nowrap">
+        <h1 className="self-stretch text-white text-7xl tracking-[-2.30px] leading-[72px] whitespace-nowrap font-semibold text-center">
           Black Innovation Zone
         </h1>
 
