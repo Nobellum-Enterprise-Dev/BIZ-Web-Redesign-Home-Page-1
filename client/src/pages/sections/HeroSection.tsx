@@ -1,21 +1,24 @@
 import { Menu } from "lucide-react";
 import { useState } from "react";
+import { Link, useLocation } from "wouter";
 
 const navLinks = [
-  { label: "About" },
-  { label: "Speakers" },
-  { label: "Schedule" },
-  { label: "Sponsors" },
+  { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Speakers", href: "/#speakers" },
+  { label: "Schedule", href: "/#schedule" },
+  { label: "Sponsors", href: "/#sponsors" },
 ];
 
 export const HeroSection = (): JSX.Element => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [location] = useLocation();
 
   return (
     <header className="w-full bg-transparent py-4 relative z-20">
       <div className="flex items-center justify-between px-6 md:px-12 max-w-7xl mx-auto">
         {/* Logo */}
-        <div className="flex items-center flex-shrink-0">
+        <Link href="/" className="flex items-center flex-shrink-0">
           <img
             src="/figmaAssets/back-innovation-zone-logo-png.png"
             alt="Black Innovation Zone logo"
@@ -23,20 +26,25 @@ export const HeroSection = (): JSX.Element => {
             height={40}
             className="object-contain"
           />
-        </div>
+        </Link>
 
         {/* Desktop Navigation */}
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={`#${link.label.toLowerCase()}`}
-              data-testid={`nav-link-${link.label.toLowerCase()}`}
-              className="font-light text-zinc-400 text-sm tracking-wide whitespace-nowrap hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent outline-none rounded"
-            >
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = location === link.href;
+            return (
+              <Link
+                key={link.label}
+                href={link.href}
+                data-testid={`nav-link-${link.label.toLowerCase()}`}
+                className={`font-light text-sm tracking-wide whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent outline-none rounded ${
+                  isActive ? "text-white" : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Mobile menu toggle */}
@@ -54,14 +62,14 @@ export const HeroSection = (): JSX.Element => {
       {menuOpen && (
         <div className="md:hidden flex flex-col gap-4 px-6 pt-4 pb-6">
           {navLinks.map((link) => (
-            <a
+            <Link
               key={link.label}
-              href={`#${link.label.toLowerCase()}`}
+              href={link.href}
               className="text-zinc-400 hover:text-white transition-colors text-sm"
               onClick={() => setMenuOpen(false)}
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
       )}
