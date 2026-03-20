@@ -17,7 +17,13 @@ export const HeroSection = (): JSX.Element => {
       <div className="flex items-center justify-between px-8">
         {/* Logo */}
         <div className="flex items-center flex-shrink-0">
-          <div className="h-[60px] w-[95px] bg-[url(/figmaAssets/back-innovation-zone-logo-png.png)] bg-cover bg-center" />
+          <img 
+            src="/figmaAssets/back-innovation-zone-logo-png.png" 
+            alt="Black Innovation Zone logo"
+            width={95}
+            height={60}
+            className="object-cover"
+          />
         </div>
 
         {/* Navigation */}
@@ -26,7 +32,7 @@ export const HeroSection = (): JSX.Element => {
             <button
               key={link.label}
               onClick={() => setActiveNav(link.label)}
-              className={`[font-family:'Inter',Helvetica] font-medium text-white text-base tracking-[0] leading-[normal] whitespace-nowrap bg-transparent border-none cursor-pointer hover:opacity-80 transition-opacity ${
+              className={`[font-family:'Inter',Helvetica] font-medium text-white text-base tracking-[0] leading-[normal] whitespace-nowrap bg-transparent border-none cursor-pointer hover:opacity-80 transition-opacity focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent outline-none ${
                 activeNav === link.label ? "opacity-100" : "opacity-90"
               }`}
             >

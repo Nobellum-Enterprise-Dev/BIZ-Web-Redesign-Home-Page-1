@@ -9,15 +9,15 @@ import { WebSummitEventSection } from "./sections/WebSummitEventSection";
 
 // Partner logo data for the "Meet our partners" row
 const partnerLogos = [
-  { src: "..//figmaAssets/google.png", alt: "Partner 1" },
-  { src: "..//figmaAssets/google-1.png", alt: "Partner 2" },
-  { src: "..//figmaAssets/google-2.png", alt: "Partner 3" },
-  { src: "..//figmaAssets/google-3.png", alt: "Partner 4" },
-  { src: "..//figmaAssets/google-4.png", alt: "Partner 5" },
-  { src: "..//figmaAssets/google-5.png", alt: "Partner 6" },
-  { src: "..//figmaAssets/google-6.png", alt: "Partner 7" },
-  { src: "..//figmaAssets/google-7.png", alt: "Partner 8" },
-  { src: "..//figmaAssets/google-8.png", alt: "Partner 9" },
+  { src: "/figmaAssets/google.png", alt: "Google logo" },
+  { src: "/figmaAssets/google-1.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-2.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-3.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-4.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-5.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-6.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-7.png", alt: "Google partner logo" },
+  { src: "/figmaAssets/google-8.png", alt: "Google partner logo" },
 ];
 
 export const HomePage = (): JSX.Element => {
@@ -40,14 +40,13 @@ export const HomePage = (): JSX.Element => {
           <div className="w-full overflow-x-auto">
             <div className="flex flex-row gap-4 px-4 min-w-max">
               {partnerLogos.map((logo, index) => (
-                <div
+                <img
                   key={`partner-logo-${index}`}
-                  className="w-[180px] h-[131px] rounded-[20px] border border-solid border-[#f9f9f9] flex-shrink-0"
-                  style={{
-                    background: `url(${logo.src}) 50% 50% / cover`,
-                  }}
-                  role="img"
-                  aria-label={logo.alt}
+                  src={logo.src}
+                  alt={logo.alt}
+                  width={180}
+                  height={131}
+                  className="rounded-[20px] border border-solid border-[#f9f9f9] flex-shrink-0 object-cover"
                 />
               ))}
             </div>

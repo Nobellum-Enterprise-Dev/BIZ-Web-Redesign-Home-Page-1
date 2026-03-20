@@ -6,6 +6,8 @@ export const PartnersShowcaseSection = (): JSX.Element => {
         className="flex-1 min-w-[300px] max-w-[480px] grow h-auto object-cover bg-blend-luminosity"
         alt="Black Innovation Zone event"
         src="/figmaAssets/image.png"
+        width={480}
+        height={360}
       />
 
       {/* Right: Text content */}
@@ -31,9 +33,12 @@ export const PartnersShowcaseSection = (): JSX.Element => {
           <span className="[font-family:'Poppins',Helvetica] font-bold text-white text-base tracking-[0] leading-normal whitespace-nowrap">
             In Partnership with
           </span>
-          <div
-            className="flex-1 min-w-[200px] h-[106px] bg-[url(/figmaAssets/biz-main-logos-png.png)] bg-contain bg-no-repeat bg-left-center"
-            style={{ backgroundPosition: "0% 50%" }}
+          <img
+            src="/figmaAssets/biz-main-logos-png.png"
+            alt="Black Innovation Zone partners"
+            width={400}
+            height={106}
+            className="flex-1 min-w-[200px] h-[106px] object-contain"
           />
         </div>
       </div>

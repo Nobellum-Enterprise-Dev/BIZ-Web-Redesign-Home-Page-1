@@ -1,7 +1,19 @@
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 
 export const IntroductionSection = (): JSX.Element => {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mediaQuery.matches);
+
+    const listener = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mediaQuery.addEventListener("change", listener);
+    return () => mediaQuery.removeEventListener("change", listener);
+  }, []);
+
   return (
     <section 
       className="w-full h-[585px] flex items-center justify-center overflow-hidden relative"
@@ -14,7 +26,7 @@ export const IntroductionSection = (): JSX.Element => {
           backgroundPosition: "center",
           backgroundSize: "cover",
         }}
-        animate={{
+        animate={prefersReducedMotion ? {} : {
           scale: [1, 1.05, 1],
           y: [0, -10, 0],
         }}
@@ -56,7 +68,7 @@ export const IntroductionSection = (): JSX.Element => {
         {/* CTA Button */}
         <Button
           variant="outline"
-          className="h-auto w-[232.64px] min-h-[52px] rounded-xl border border-solid border-white bg-transparent text-white [font-family:'Inter',Helvetica] font-medium text-base text-center tracking-[0] leading-normal whitespace-nowrap hover:bg-white/10 hover:text-white px-6 py-[17px]"
+          className="h-auto w-[232.64px] min-h-[52px] rounded-xl border border-solid border-white bg-transparent text-white [font-family:'Inter',Helvetica] font-medium text-base text-center tracking-[0] leading-normal whitespace-nowrap hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent outline-none px-6 py-[17px]"
         >
           JOIN WEB SUMMIT 2025
         </Button>
