@@ -32,12 +32,20 @@ localPort = 20424
 externalPort = 3002
 
 [[ports]]
+localPort = 23212
+externalPort = 3003
+
+[[ports]]
 localPort = 23636
 externalPort = 3000
 
 [[ports]]
 localPort = 23637
 externalPort = 3001
+
+[[ports]]
+localPort = 23638
+externalPort = 4200
 
 [nix]
 channel = "stable-25_05"
