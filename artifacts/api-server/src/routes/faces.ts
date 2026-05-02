@@ -212,6 +212,61 @@ router.post("/faces/search", async (req: Request, res: Response) => {
   res.json(results);
 });
 
+router.get("/faces/uncertain-pairs", async (_req: Request, res: Response) => {
+  const UNCERTAIN_LOW = 0.3;
+  const UNCERTAIN_HIGH = 0.5;
+
+  const allFaces = await db.select().from(faces);
+  const allPersons = await db.select().from(persons);
+
+  const pairs: Array<{
+    faceA: { id: number; imageSrc: string; faceIndex: number; boundingBox: unknown; clusterId: number | null };
+    faceB: { id: number; imageSrc: string; faceIndex: number; boundingBox: unknown; clusterId: number | null };
+    distance: number;
+  }> = [];
+
+  for (let i = 0; i < allFaces.length; i++) {
+    for (let j = i + 1; j < allFaces.length; j++) {
+      const a = allFaces[i];
+      const b = allFaces[j];
+      if (a.clusterId === b.clusterId && a.clusterId !== null) continue;
+      const dist = cosineDistance(a.descriptor as number[], b.descriptor as number[]);
+      if (dist >= UNCERTAIN_LOW && dist <= UNCERTAIN_HIGH) {
+        pairs.push({
+          faceA: { id: a.id, imageSrc: a.imageSrc, faceIndex: a.faceIndex, boundingBox: a.boundingBox, clusterId: a.clusterId },
+          faceB: { id: b.id, imageSrc: b.imageSrc, faceIndex: b.faceIndex, boundingBox: b.boundingBox, clusterId: b.clusterId },
+          distance: Math.round(dist * 1000) / 1000,
+        });
+      }
+    }
+  }
+
+  pairs.sort((a, b) => a.distance - b.distance);
+  const limited = pairs.slice(0, 30);
+
+  const result = limited.map((pair) => {
+    const personA = pair.faceA.clusterId !== null
+      ? allPersons.find((p) => allFaces.find((f) => f.clusterId === pair.faceA.clusterId && f.personId === p.id))
+      : null;
+    const personB = pair.faceB.clusterId !== null
+      ? allPersons.find((p) => allFaces.find((f) => f.clusterId === pair.faceB.clusterId && f.personId === p.id))
+      : null;
+    return { ...pair, personNameA: personA?.name ?? null, personNameB: personB?.name ?? null };
+  });
+
+  res.json(result);
+});
+
+router.post("/faces/merge-clusters", async (req: Request, res: Response) => {
+  const { clusterIdA, clusterIdB } = req.body as { clusterIdA: number; clusterIdB: number };
+  if (clusterIdA === undefined || clusterIdB === undefined) {
+    res.status(400).json({ message: "clusterIdA and clusterIdB required" });
+    return;
+  }
+  await db.update(faces).set({ clusterId: clusterIdA }).where(eq(faces.clusterId, clusterIdB));
+  res.json({ success: true, mergedInto: clusterIdA });
+});
+
 router.get("/faces/stats", async (_req: Request, res: Response) => {
   const totalFaces = await db.select({ count: sql<number>`count(*)` }).from(faces);
   const totalPersons = await db.select({ count: sql<number>`count(*)` }).from(persons);

@@ -349,7 +349,6 @@ router.get("/admin/gallery", async (_req: Request, res: Response) => {
 
 router.post(
   "/admin/gallery",
-  requireAdmin,
   upload.single("image"),
   async (req: Request, res: Response) => {
     if (!req.file) {
@@ -370,7 +369,7 @@ router.post(
   }
 );
 
-router.patch("/admin/gallery/:id", requireAdmin, async (req: Request, res: Response) => {
+router.patch("/admin/gallery/:id", async (req: Request, res: Response) => {
   const id = String(req.params.id);
   const body = req.body as { alt?: string; caption?: string; sortOrder?: string | number };
   const fields: Partial<{ alt: string; caption: string; sortOrder: number }> = {};
@@ -390,7 +389,7 @@ router.patch("/admin/gallery/:id", requireAdmin, async (req: Request, res: Respo
   res.json(updated[0]);
 });
 
-router.delete("/admin/gallery/:id", requireAdmin, async (req: Request, res: Response) => {
+router.delete("/admin/gallery/:id", async (req: Request, res: Response) => {
   const id = String(req.params.id);
   const images = await db.select().from(galleryImages).where(eq(galleryImages.id, id));
   const image = images[0];

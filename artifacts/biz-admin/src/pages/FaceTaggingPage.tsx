@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Scan, Tag, RefreshCw, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Scan, Tag, RefreshCw, CheckCircle, AlertCircle, Loader2, GitMerge, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,13 @@ type BoundingBox = { x: number; y: number; width: number; height: number };
 type ClusterFace = { id: number; imageSrc: string; faceIndex: number; boundingBox: BoundingBox };
 type Cluster = { clusterId: number; personId: number | null; personName: string | null; faces: ClusterFace[] };
 type GalleryImage = { id: string; filename: string };
+type UncertainPair = {
+  faceA: { id: number; imageSrc: string; faceIndex: number; boundingBox: BoundingBox; clusterId: number | null };
+  faceB: { id: number; imageSrc: string; faceIndex: number; boundingBox: BoundingBox; clusterId: number | null };
+  distance: number;
+  personNameA: string | null;
+  personNameB: string | null;
+};
 
 async function apiRequest(method: string, url: string, data?: unknown): Promise<Response> {
   const res = await fetch(url, {
@@ -24,7 +31,15 @@ async function apiRequest(method: string, url: string, data?: unknown): Promise<
   return res;
 }
 
-function FaceThumbnail({ imageSrc, boundingBox }: { imageSrc: string; boundingBox: BoundingBox }) {
+function FaceThumbnail({
+  imageSrc,
+  boundingBox,
+  size = 80,
+}: {
+  imageSrc: string;
+  boundingBox: BoundingBox;
+  size?: number;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -36,25 +51,25 @@ function FaceThumbnail({ imageSrc, boundingBox }: { imageSrc: string; boundingBo
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
-      const pad = 20;
+      const pad = 24;
       const sx = Math.max(0, boundingBox.x - pad);
       const sy = Math.max(0, boundingBox.y - pad);
       const sw = Math.min(img.width - sx, boundingBox.width + pad * 2);
       const sh = Math.min(img.height - sy, boundingBox.height + pad * 2);
-
-      canvas.width = 80;
-      canvas.height = 80;
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 80, 80);
+      canvas.width = size;
+      canvas.height = size;
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
     };
     img.src = imageSrc;
-  }, [imageSrc, boundingBox]);
+  }, [imageSrc, boundingBox, size]);
 
   return (
     <canvas
       ref={canvasRef}
-      width={80}
-      height={80}
-      className="w-10 h-10 rounded-lg object-cover border border-white/10 bg-zinc-800"
+      width={size}
+      height={size}
+      className="rounded-lg border border-white/10 bg-zinc-800 object-cover"
+      style={{ width: size, height: size }}
     />
   );
 }
@@ -68,7 +83,6 @@ function ClusterCard({
 }) {
   const [name, setName] = useState(cluster.personName ?? "");
   const [tagging, setTagging] = useState(false);
-
   const tagged = !!cluster.personName;
 
   async function handleTag() {
@@ -96,12 +110,19 @@ function ClusterCard({
             </span>
           )}
         </div>
-        <span className="text-zinc-600 text-xs">{cluster.faces.length} face{cluster.faces.length !== 1 ? "s" : ""}</span>
+        <span className="text-zinc-600 text-xs">
+          {cluster.faces.length} face{cluster.faces.length !== 1 ? "s" : ""}
+        </span>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
         {cluster.faces.slice(0, 8).map((face) => (
-          <FaceThumbnail key={face.id} imageSrc={face.imageSrc} boundingBox={face.boundingBox as BoundingBox} />
+          <FaceThumbnail
+            key={face.id}
+            imageSrc={face.imageSrc}
+            boundingBox={face.boundingBox as BoundingBox}
+            size={40}
+          />
         ))}
         {cluster.faces.length > 8 && (
           <div className="w-10 h-10 rounded-lg bg-zinc-800 border border-white/10 flex items-center justify-center text-zinc-500 text-xs">
@@ -132,6 +153,76 @@ function ClusterCard({
   );
 }
 
+function UncertainPairCard({
+  pair,
+  onMerge,
+  onDecline,
+}: {
+  pair: UncertainPair;
+  onMerge: () => Promise<void>;
+  onDecline: () => void;
+}) {
+  const [acting, setActing] = useState<"merge" | "decline" | null>(null);
+
+  const similarityPct = Math.round((1 - pair.distance) * 100);
+
+  return (
+    <div className="bg-zinc-900 border border-yellow-500/20 rounded-2xl p-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-yellow-400 text-xs font-medium">
+          {similarityPct}% similar · distance {pair.distance}
+        </span>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            disabled={!!acting}
+            onClick={async () => {
+              setActing("merge");
+              try { await onMerge(); } finally { setActing(null); }
+            }}
+            className="h-7 gap-1 text-xs bg-green-600 hover:bg-green-500 text-white"
+          >
+            {acting === "merge" ? <Loader2 className="w-3 h-3 animate-spin" /> : <GitMerge className="w-3 h-3" />}
+            Same person
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!!acting}
+            onClick={() => { setActing("decline"); onDecline(); }}
+            className="h-7 gap-1 text-xs text-zinc-400 hover:text-white"
+          >
+            <X className="w-3 h-3" />
+            Different
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <div className="flex flex-col items-center gap-1.5 flex-1">
+          <FaceThumbnail imageSrc={pair.faceA.imageSrc} boundingBox={pair.faceA.boundingBox} size={72} />
+          <span className="text-xs text-zinc-400 text-center truncate w-full text-center">
+            {pair.personNameA ?? (pair.faceA.clusterId !== null ? `Cluster #${pair.faceA.clusterId}` : "Unclustered")}
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center gap-1">
+          <div className="w-8 h-px bg-yellow-500/40" />
+          <span className="text-yellow-500/60 text-xs">?</span>
+          <div className="w-8 h-px bg-yellow-500/40" />
+        </div>
+
+        <div className="flex flex-col items-center gap-1.5 flex-1">
+          <FaceThumbnail imageSrc={pair.faceB.imageSrc} boundingBox={pair.faceB.boundingBox} size={72} />
+          <span className="text-xs text-zinc-400 text-center truncate w-full text-center">
+            {pair.personNameB ?? (pair.faceB.clusterId !== null ? `Cluster #${pair.faceB.clusterId}` : "Unclustered")}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FaceTaggingPage() {
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -142,10 +233,18 @@ export function FaceTaggingPage() {
   const [clustering, setClustering] = useState(false);
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [modelsLoading, setModelsLoading] = useState(false);
+  const [dismissedPairs, setDismissedPairs] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState<"clusters" | "uncertain">("clusters");
 
   const { data: clusters = [], refetch: refetchClusters, isLoading: clustersLoading } = useQuery<Cluster[]>({
     queryKey: ["/api/faces/clusters"],
     queryFn: () => fetch("/api/faces/clusters", { credentials: "include" }).then((r) => r.json()),
+  });
+
+  const { data: uncertainPairs = [], refetch: refetchPairs, isLoading: pairsLoading } = useQuery<UncertainPair[]>({
+    queryKey: ["/api/faces/uncertain-pairs"],
+    queryFn: () => fetch("/api/faces/uncertain-pairs", { credentials: "include" }).then((r) => r.json()),
+    enabled: activeTab === "uncertain",
   });
 
   const { data: images = [] } = useQuery<GalleryImage[]>({
@@ -163,6 +262,24 @@ export function FaceTaggingPage() {
     },
     onError: () => toast({ title: "Error", description: "Failed to tag cluster.", variant: "destructive" }),
   });
+
+  const mergeMutation = useMutation({
+    mutationFn: ({ clusterIdA, clusterIdB }: { clusterIdA: number; clusterIdB: number }) =>
+      apiRequest("POST", "/api/faces/merge-clusters", { clusterIdA, clusterIdB }).then((r) => r.json()),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/faces/clusters"] });
+      qc.invalidateQueries({ queryKey: ["/api/faces/uncertain-pairs"] });
+      qc.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      toast({ title: "Merged", description: "Clusters merged into one person." });
+    },
+    onError: () => toast({ title: "Error", description: "Failed to merge clusters.", variant: "destructive" }),
+  });
+
+  function pairKey(pair: UncertainPair) {
+    return `${pair.faceA.id}-${pair.faceB.id}`;
+  }
+
+  const visiblePairs = uncertainPairs.filter((p) => !dismissedPairs.has(pairKey(p)));
 
   async function loadModels() {
     setModelsLoading(true);
@@ -246,7 +363,10 @@ export function FaceTaggingPage() {
   async function clusterFaces() {
     setClustering(true);
     try {
-      const result = await apiRequest("POST", "/api/faces/cluster").then((r) => r.json()) as { clusters: number; noise: number };
+      const result = (await apiRequest("POST", "/api/faces/cluster").then((r) => r.json())) as {
+        clusters: number;
+        noise: number;
+      };
       await refetchClusters();
       qc.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       toast({ title: "Clustering complete", description: `Found ${result.clusters} clusters.` });
@@ -319,65 +439,154 @@ export function FaceTaggingPage() {
           <div className="flex-1">
             <div className="flex justify-between text-sm mb-1">
               <span className="text-zinc-400">Tagging progress</span>
-              <span className="text-white font-medium">{namedClusters.length}/{clusters.length} clusters named</span>
+              <span className="text-white font-medium">
+                {namedClusters.length}/{clusters.length} clusters named
+              </span>
             </div>
             <Progress value={progress} className="h-2" />
           </div>
         </div>
       )}
 
-      {clustersLoading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
-        </div>
-      ) : clusters.length === 0 ? (
-        <div className="text-center py-16 text-zinc-600">
-          <Scan className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No face clusters yet.</p>
-          <p className="text-xs mt-1">Load models → Process Images → Cluster Faces</p>
-        </div>
-      ) : (
-        <>
-          {unnamedClusters.length > 0 && (
-            <div className="mb-8">
-              <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-yellow-400" />
-                Untagged Clusters ({unnamedClusters.length})
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                {unnamedClusters.map((cluster) => (
-                  <ClusterCard
-                    key={cluster.clusterId}
-                    cluster={cluster}
-                    onTag={async (cId, name) => {
-                      await tagMutation.mutateAsync({ clusterId: cId, personName: name });
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
+      <div className="flex gap-1 p-1 bg-zinc-900 rounded-xl mb-6 w-fit border border-white/10">
+        <button
+          onClick={() => setActiveTab("clusters")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            activeTab === "clusters" ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          Clusters ({clusters.length})
+        </button>
+        <button
+          onClick={() => { setActiveTab("uncertain"); refetchPairs(); }}
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            activeTab === "uncertain" ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          Uncertain Pairs
+          {visiblePairs.length > 0 && (
+            <span className="bg-yellow-500 text-black text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
+              {visiblePairs.length > 9 ? "9+" : visiblePairs.length}
+            </span>
           )}
+        </button>
+      </div>
 
-          {namedClusters.length > 0 && (
-            <div>
-              <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-green-400" />
-                Tagged Persons ({namedClusters.length})
-              </h2>
-              <div className="grid grid-cols-2 gap-4">
-                {namedClusters.map((cluster) => (
-                  <ClusterCard
-                    key={cluster.clusterId}
-                    cluster={cluster}
-                    onTag={async (cId, name) => {
-                      await tagMutation.mutateAsync({ clusterId: cId, personName: name });
-                    }}
-                  />
-                ))}
+      {activeTab === "clusters" ? (
+        clustersLoading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
+          </div>
+        ) : clusters.length === 0 ? (
+          <div className="text-center py-16 text-zinc-600">
+            <Scan className="w-12 h-12 mx-auto mb-3 opacity-30" />
+            <p className="text-sm">No face clusters yet.</p>
+            <p className="text-xs mt-1">Load models → Process Images → Cluster Faces</p>
+          </div>
+        ) : (
+          <>
+            {unnamedClusters.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-yellow-400" />
+                  Untagged Clusters ({unnamedClusters.length})
+                </h2>
+                <div className="grid grid-cols-2 gap-4">
+                  {unnamedClusters.map((cluster) => (
+                    <ClusterCard
+                      key={cluster.clusterId}
+                      cluster={cluster}
+                      onTag={async (cId, name) => {
+                        await tagMutation.mutateAsync({ clusterId: cId, personName: name });
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
+            )}
+
+            {namedClusters.length > 0 && (
+              <div>
+                <h2 className="text-white font-semibold mb-4 flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-green-400" />
+                  Tagged Persons ({namedClusters.length})
+                </h2>
+                <div className="grid grid-cols-2 gap-4">
+                  {namedClusters.map((cluster) => (
+                    <ClusterCard
+                      key={cluster.clusterId}
+                      cluster={cluster}
+                      onTag={async (cId, name) => {
+                        await tagMutation.mutateAsync({ clusterId: cId, personName: name });
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )
+      ) : (
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-white font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-yellow-400" />
+                Uncertain Pairs
+              </h2>
+              <p className="text-zinc-500 text-xs mt-0.5">
+                Faces that may or may not be the same person — review and decide
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => refetchPairs()}
+              className="text-zinc-400 hover:text-white gap-1"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Refresh
+            </Button>
+          </div>
+
+          {pairsLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-6 h-6 animate-spin text-zinc-500" />
+            </div>
+          ) : visiblePairs.length === 0 ? (
+            <div className="text-center py-16 text-zinc-600">
+              <CheckCircle className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p className="text-sm">No uncertain pairs found.</p>
+              <p className="text-xs mt-1">Either no faces are indexed, or all borderline pairs have been reviewed.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4">
+              {visiblePairs.map((pair) => (
+                <UncertainPairCard
+                  key={pairKey(pair)}
+                  pair={pair}
+                  onMerge={async () => {
+                    if (pair.faceA.clusterId === null || pair.faceB.clusterId === null) {
+                      toast({
+                        title: "Cannot merge",
+                        description: "One or both faces are not in a cluster. Run clustering first.",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    await mergeMutation.mutateAsync({
+                      clusterIdA: pair.faceA.clusterId,
+                      clusterIdB: pair.faceB.clusterId,
+                    });
+                  }}
+                  onDecline={() => {
+                    setDismissedPairs((prev) => new Set([...prev, pairKey(pair)]));
+                  }}
+                />
+              ))}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
@@ -385,13 +594,15 @@ export function FaceTaggingPage() {
 
 function getFigmaImages() {
   const names = [
-    "google-1.png","google-2.png","google-3.png","google-4.png",
-    "google-5.png","google-6.png","google-7.png",
+    "google-1.png",
+    "google-2.png",
+    "google-3.png",
+    "google-4.png",
+    "google-5.png",
+    "google-6.png",
+    "google-7.png",
   ];
-  return names.map((n) => ({
-    src: `/figmaAssets/${n}`,
-    key: n,
-  }));
+  return names.map((n) => ({ src: `/figmaAssets/${n}`, key: n }));
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
