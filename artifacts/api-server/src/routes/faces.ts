@@ -1,0 +1,294 @@
+import { Router, type IRouter, type Request, type Response } from "express";
+import { db } from "@workspace/db";
+import { faces, persons, contentItems, galleryImages } from "@workspace/db/schema";
+import { eq, sql } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+function cosineDistance(a: number[], b: number[]): number {
+  let dot = 0, magA = 0, magB = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    magA += a[i] * a[i];
+    magB += b[i] * b[i];
+  }
+  if (magA === 0 || magB === 0) return 1;
+  return 1 - dot / (Math.sqrt(magA) * Math.sqrt(magB));
+}
+
+function runDbscan(points: { id: number; descriptor: number[] }[], eps: number, minPts: number): Map<number, number> {
+  const n = points.length;
+  const labels = new Map<number, number>();
+  let clusterId = 0;
+
+  function regionQuery(idx: number): number[] {
+    const neighbors: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (i !== idx && cosineDistance(points[idx].descriptor, points[i].descriptor) <= eps) {
+        neighbors.push(i);
+      }
+    }
+    return neighbors;
+  }
+
+  function expandCluster(idx: number, neighbors: number[], cId: number) {
+    labels.set(points[idx].id, cId);
+    let i = 0;
+    while (i < neighbors.length) {
+      const ni = neighbors[i];
+      if (!labels.has(points[ni].id)) {
+        labels.set(points[ni].id, cId);
+        const newNeighbors = regionQuery(ni);
+        if (newNeighbors.length >= minPts) {
+          neighbors.push(...newNeighbors.filter((x) => !neighbors.includes(x)));
+        }
+      } else if (labels.get(points[ni].id) === -1) {
+        labels.set(points[ni].id, cId);
+      }
+      i++;
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (labels.has(points[i].id)) continue;
+    const neighbors = regionQuery(i);
+    if (neighbors.length < minPts) {
+      labels.set(points[i].id, -1);
+    } else {
+      expandCluster(i, neighbors, clusterId);
+      clusterId++;
+    }
+  }
+
+  return labels;
+}
+
+router.post("/faces/index", async (req: Request, res: Response) => {
+  const { imageSrc, faceIndex, boundingBox, descriptor } = req.body as {
+    imageSrc: string;
+    faceIndex: number;
+    boundingBox: object;
+    descriptor: number[];
+  };
+
+  if (!imageSrc || faceIndex === undefined || !boundingBox || !descriptor) {
+    res.status(400).json({ message: "Missing required fields" });
+    return;
+  }
+
+  const existing = await db
+    .select()
+    .from(faces)
+    .where(eq(faces.imageSrc, imageSrc));
+
+  const existingFace = existing.find((f) => f.faceIndex === faceIndex);
+  if (existingFace) {
+    const updated = await db
+      .update(faces)
+      .set({ boundingBox, descriptor, clusterId: null, personId: null })
+      .where(eq(faces.id, existingFace.id))
+      .returning();
+    res.json(updated[0]);
+    return;
+  }
+
+  const inserted = await db
+    .insert(faces)
+    .values({ imageSrc, faceIndex, boundingBox, descriptor })
+    .returning();
+  res.json(inserted[0]);
+});
+
+router.post("/faces/cluster", async (_req: Request, res: Response) => {
+  const allFaces = await db.select().from(faces);
+  if (allFaces.length === 0) {
+    res.json({ clusters: 0, noise: 0 });
+    return;
+  }
+
+  const points = allFaces.map((f) => ({
+    id: f.id,
+    descriptor: f.descriptor as number[],
+  }));
+
+  const labels = runDbscan(points, 0.4, 2);
+
+  for (const [faceId, clusterId] of labels.entries()) {
+    await db
+      .update(faces)
+      .set({ clusterId: clusterId === -1 ? null : clusterId })
+      .where(eq(faces.id, faceId));
+  }
+
+  const clusterCount = new Set([...labels.values()].filter((v) => v !== -1)).size;
+  const noiseCount = [...labels.values()].filter((v) => v === -1).length;
+  res.json({ clusters: clusterCount, noise: noiseCount, total: allFaces.length });
+});
+
+router.get("/faces/clusters", async (_req: Request, res: Response) => {
+  const allFaces = await db.select().from(faces);
+  const allPersons = await db.select().from(persons);
+
+  const clustersMap = new Map<number, typeof allFaces>();
+  for (const face of allFaces) {
+    if (face.clusterId === null) continue;
+    const existing = clustersMap.get(face.clusterId) ?? [];
+    existing.push(face);
+    clustersMap.set(face.clusterId, existing);
+  }
+
+  const result = Array.from(clustersMap.entries()).map(([clusterId, clusterFaces]) => {
+    const personId = clusterFaces.find((f) => f.personId)?.personId;
+    const person = personId ? allPersons.find((p) => p.id === personId) : null;
+    return {
+      clusterId,
+      personId: personId ?? null,
+      personName: person?.name ?? null,
+      faces: clusterFaces.map((f) => ({
+        id: f.id,
+        imageSrc: f.imageSrc,
+        faceIndex: f.faceIndex,
+        boundingBox: f.boundingBox,
+      })),
+    };
+  });
+
+  res.json(result);
+});
+
+router.post("/faces/tag", async (req: Request, res: Response) => {
+  const { clusterId, personName } = req.body as { clusterId: number; personName: string };
+  if (clusterId === undefined || !personName?.trim()) {
+    res.status(400).json({ message: "clusterId and personName required" });
+    return;
+  }
+
+  let person = (await db.select().from(persons).where(eq(persons.name, personName.trim())))[0];
+  if (!person) {
+    const inserted = await db.insert(persons).values({ name: personName.trim() }).returning();
+    person = inserted[0];
+  }
+
+  await db.update(faces).set({ personId: person.id }).where(eq(faces.clusterId, clusterId));
+  res.json({ personId: person.id, personName: person.name });
+});
+
+router.get("/persons", async (_req: Request, res: Response) => {
+  const allPersons = await db.select().from(persons);
+  const facesCounts = await db
+    .select({ personId: faces.personId, count: sql<number>`count(*)` })
+    .from(faces)
+    .groupBy(faces.personId);
+
+  const result = allPersons.map((p) => ({
+    ...p,
+    faceCount: Number(facesCounts.find((f) => f.personId === p.id)?.count ?? 0),
+  }));
+  res.json(result);
+});
+
+router.post("/faces/search", async (req: Request, res: Response) => {
+  const { descriptor } = req.body as { descriptor: number[] };
+  if (!descriptor || !Array.isArray(descriptor)) {
+    res.status(400).json({ message: "descriptor required" });
+    return;
+  }
+
+  const taggedFaces = await db
+    .select()
+    .from(faces)
+    .where(sql`${faces.personId} IS NOT NULL`);
+
+  const results = taggedFaces
+    .map((f) => ({
+      faceId: f.id,
+      imageSrc: f.imageSrc,
+      personId: f.personId,
+      distance: cosineDistance(descriptor, f.descriptor as number[]),
+    }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 10);
+
+  res.json(results);
+});
+
+router.get("/faces/stats", async (_req: Request, res: Response) => {
+  const totalFaces = await db.select({ count: sql<number>`count(*)` }).from(faces);
+  const totalPersons = await db.select({ count: sql<number>`count(*)` }).from(persons);
+  const clusteredFaces = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(faces)
+    .where(sql`${faces.clusterId} IS NOT NULL`);
+  const unnamedClusters = await db
+    .select({ count: sql<number>`count(distinct ${faces.clusterId})` })
+    .from(faces)
+    .where(sql`${faces.clusterId} IS NOT NULL AND ${faces.personId} IS NULL`);
+
+  res.json({
+    totalFaces: Number(totalFaces[0].count),
+    totalPersons: Number(totalPersons[0].count),
+    clusteredFaces: Number(clusteredFaces[0].count),
+    pendingClusters: Number(unnamedClusters[0].count),
+  });
+});
+
+router.get("/content-items", async (req: Request, res: Response) => {
+  const type = req.query.type as string | undefined;
+  const all = await db.select().from(contentItems);
+  const filtered = type ? all.filter((c) => c.type === type) : all;
+  res.json(filtered.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)));
+});
+
+router.post("/content-items", async (req: Request, res: Response) => {
+  const { type, title, body, status, date } = req.body as {
+    type: string; title: string; body?: string; status?: string; date?: string;
+  };
+  if (!type || !title) {
+    res.status(400).json({ message: "type and title required" });
+    return;
+  }
+  const inserted = await db
+    .insert(contentItems)
+    .values({ type, title, body: body ?? "", status: status ?? "draft", date: date ?? "" })
+    .returning();
+  res.json(inserted[0]);
+});
+
+router.patch("/content-items/:id", async (req: Request, res: Response) => {
+  const id = parseInt(String(req.params.id), 10);
+  const { title, body, status, date } = req.body as {
+    title?: string; body?: string; status?: string; date?: string;
+  };
+  const updated = await db
+    .update(contentItems)
+    .set({ ...(title !== undefined && { title }), ...(body !== undefined && { body }), ...(status !== undefined && { status }), ...(date !== undefined && { date }) })
+    .where(eq(contentItems.id, id))
+    .returning();
+  if (!updated[0]) { res.status(404).json({ message: "Not found" }); return; }
+  res.json(updated[0]);
+});
+
+router.delete("/content-items/:id", async (req: Request, res: Response) => {
+  const id = parseInt(String(req.params.id), 10);
+  await db.delete(contentItems).where(eq(contentItems.id, id));
+  res.json({ success: true });
+});
+
+router.get("/dashboard/stats", async (_req: Request, res: Response) => {
+  const [galleryCount] = await db.select({ count: sql<number>`count(*)` }).from(galleryImages);
+  const [faceCount] = await db.select({ count: sql<number>`count(*)` }).from(faces);
+  const [personCount] = await db.select({ count: sql<number>`count(*)` }).from(persons);
+  const [pendingCount] = await db
+    .select({ count: sql<number>`count(distinct ${faces.clusterId})` })
+    .from(faces)
+    .where(sql`${faces.clusterId} IS NOT NULL AND ${faces.personId} IS NULL`);
+
+  res.json({
+    galleryImages: Number(galleryCount.count),
+    facesIndexed: Number(faceCount.count),
+    personsTagged: Number(personCount.count),
+    pendingClusters: Number(pendingCount.count),
+  });
+});
+
+export default router;

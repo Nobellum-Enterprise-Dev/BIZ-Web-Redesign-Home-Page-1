@@ -1,22 +1,27 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-import { AdminApp } from "@/pages/admin/AdminApp";
-import { AdminSetup } from "@/pages/admin/AdminSetup";
+import { Layout } from "@/components/Layout";
+import { DashboardPage } from "@/pages/DashboardPage";
+import { GalleryManagerPage } from "@/pages/GalleryManagerPage";
+import { FaceTaggingPage } from "@/pages/FaceTaggingPage";
+import { ContentManagerPage } from "@/pages/ContentManagerPage";
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={AdminApp} />
-      <Route path="/setup" component={AdminSetup} />
-      <Route path="/gallery" component={AdminApp} />
-      <Route path="/content" component={AdminApp} />
-      <Route path="/editor" component={AdminApp} />
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={DashboardPage} />
+        <Route path="/gallery" component={GalleryManagerPage} />
+        <Route path="/faces" component={FaceTaggingPage} />
+        <Route path="/content" component={ContentManagerPage} />
+        <Route>
+          <div className="flex items-center justify-center h-full text-zinc-500">Page not found</div>
+        </Route>
+      </Switch>
+    </Layout>
   );
 }
 
