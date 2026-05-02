@@ -79,6 +79,6 @@ export const subscribers = pgTable("subscribers", {
 
 export const insertSubscriberSchema = createInsertSchema(subscribers)
   .pick({ email: true })
-  .extend({ email: z.email() });
+  .extend({ email: z.string().email() });
 export type InsertSubscriber = z.infer<typeof insertSubscriberSchema>;
 export type Subscriber = typeof subscribers.$inferSelect;
