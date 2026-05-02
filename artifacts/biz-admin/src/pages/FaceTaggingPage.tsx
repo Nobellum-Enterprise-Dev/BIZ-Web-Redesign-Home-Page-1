@@ -275,8 +275,18 @@ export function FaceTaggingPage() {
     onError: () => toast({ title: "Error", description: "Failed to merge clusters.", variant: "destructive" }),
   });
 
+  const rejectMutation = useMutation({
+    mutationFn: ({ faceIdA, faceIdB }: { faceIdA: number; faceIdB: number }) =>
+      apiRequest("POST", "/api/faces/reject-pair", { faceIdA, faceIdB }).then((r) => r.json()),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["/api/faces/uncertain-pairs"] });
+    },
+  });
+
   function pairKey(pair: UncertainPair) {
-    return `${pair.faceA.id}-${pair.faceB.id}`;
+    const minId = Math.min(pair.faceA.id, pair.faceB.id);
+    const maxId = Math.max(pair.faceA.id, pair.faceB.id);
+    return `${minId}-${maxId}`;
   }
 
   const visiblePairs = uncertainPairs.filter((p) => !dismissedPairs.has(pairKey(p)));
@@ -579,8 +589,9 @@ export function FaceTaggingPage() {
                       clusterIdB: pair.faceB.clusterId,
                     });
                   }}
-                  onDecline={() => {
+                  onDecline={async () => {
                     setDismissedPairs((prev) => new Set([...prev, pairKey(pair)]));
+                    await rejectMutation.mutateAsync({ faceIdA: pair.faceA.id, faceIdB: pair.faceB.id });
                   }}
                 />
               ))}
@@ -593,6 +604,7 @@ export function FaceTaggingPage() {
 }
 
 function getFigmaImages() {
+  const base = import.meta.env.BASE_URL;
   const names = [
     "google-1.png",
     "google-2.png",
@@ -602,7 +614,7 @@ function getFigmaImages() {
     "google-6.png",
     "google-7.png",
   ];
-  return names.map((n) => ({ src: `/figmaAssets/${n}`, key: n }));
+  return names.map((n) => ({ src: `${base}figmaAssets/${n}`, key: n }));
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {

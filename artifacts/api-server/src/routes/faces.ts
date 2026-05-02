@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
-import { faces, persons, contentItems, galleryImages } from "@workspace/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { faces, persons, contentItems, galleryImages, rejectedPairs } from "@workspace/db/schema";
+import { eq, sql, or, and } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -212,12 +212,33 @@ router.post("/faces/search", async (req: Request, res: Response) => {
   res.json(results);
 });
 
+router.post("/faces/reject-pair", async (req: Request, res: Response) => {
+  const { faceIdA, faceIdB } = req.body as { faceIdA: number; faceIdB: number };
+  if (!faceIdA || !faceIdB) {
+    res.status(400).json({ message: "faceIdA and faceIdB required" });
+    return;
+  }
+  const minId = Math.min(faceIdA, faceIdB);
+  const maxId = Math.max(faceIdA, faceIdB);
+  const existing = await db
+    .select()
+    .from(rejectedPairs)
+    .where(and(eq(rejectedPairs.faceIdA, minId), eq(rejectedPairs.faceIdB, maxId)));
+  if (existing.length === 0) {
+    await db.insert(rejectedPairs).values({ faceIdA: minId, faceIdB: maxId });
+  }
+  res.json({ success: true });
+});
+
 router.get("/faces/uncertain-pairs", async (_req: Request, res: Response) => {
-  const UNCERTAIN_LOW = 0.3;
+  const UNCERTAIN_LOW = 0.4;
   const UNCERTAIN_HIGH = 0.5;
 
   const allFaces = await db.select().from(faces);
   const allPersons = await db.select().from(persons);
+  const allRejected = await db.select().from(rejectedPairs);
+
+  const rejectedSet = new Set(allRejected.map((r) => `${r.faceIdA}-${r.faceIdB}`));
 
   const pairs: Array<{
     faceA: { id: number; imageSrc: string; faceIndex: number; boundingBox: unknown; clusterId: number | null };
@@ -230,6 +251,9 @@ router.get("/faces/uncertain-pairs", async (_req: Request, res: Response) => {
       const a = allFaces[i];
       const b = allFaces[j];
       if (a.clusterId === b.clusterId && a.clusterId !== null) continue;
+      const minId = Math.min(a.id, b.id);
+      const maxId = Math.max(a.id, b.id);
+      if (rejectedSet.has(`${minId}-${maxId}`)) continue;
       const dist = cosineDistance(a.descriptor as number[], b.descriptor as number[]);
       if (dist >= UNCERTAIN_LOW && dist <= UNCERTAIN_HIGH) {
         pairs.push({

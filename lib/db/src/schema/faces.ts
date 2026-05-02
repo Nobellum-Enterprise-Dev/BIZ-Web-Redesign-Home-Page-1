@@ -53,3 +53,12 @@ export const insertContentItemSchema = createInsertSchema(contentItems).pick({
 });
 export type InsertContentItem = z.infer<typeof insertContentItemSchema>;
 export type ContentItem = typeof contentItems.$inferSelect;
+
+export const rejectedPairs = pgTable("rejected_pairs", {
+  id: serial("id").primaryKey(),
+  faceIdA: integer("face_id_a").notNull(),
+  faceIdB: integer("face_id_b").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type RejectedPair = typeof rejectedPairs.$inferSelect;
