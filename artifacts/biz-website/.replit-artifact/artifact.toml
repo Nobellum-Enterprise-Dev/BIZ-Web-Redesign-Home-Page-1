@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "BIZ Website"
+title = "BIZ — Black Innovation Zone"
 version = "1.0.0"
 id = "artifacts/biz-website"
 router = "path"
