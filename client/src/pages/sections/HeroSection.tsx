@@ -1,13 +1,13 @@
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
+import { JoinWebSummitButton } from "@/components/JoinWebSummitButton";
 
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Gallery", href: "/gallery" },
   { label: "Schedule", href: "/#schedule" },
-  { label: "Sponsors", href: "/#sponsors" },
 ];
 
 export const HeroSection = (): JSX.Element => {
@@ -16,7 +16,7 @@ export const HeroSection = (): JSX.Element => {
 
   return (
     <header className="w-full bg-transparent py-4 relative z-20">
-      <div className="flex items-center justify-between px-6 md:px-12 max-w-7xl mx-auto">
+      <div className="flex items-center px-6 md:px-12 max-w-7xl mx-auto relative">
         {/* Logo */}
         <Link href="/" className="flex items-center flex-shrink-0">
           <img
@@ -28,8 +28,11 @@ export const HeroSection = (): JSX.Element => {
           />
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
+        {/* Desktop Navigation — absolutely centered between logo and button */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2"
+        >
           {navLinks.map((link) => {
             const isActive = location === link.href;
             return (
@@ -47,15 +50,22 @@ export const HeroSection = (): JSX.Element => {
           })}
         </nav>
 
-        {/* Mobile menu toggle */}
-        <button
-          className="md:hidden text-zinc-400 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-white outline-none rounded"
-          aria-label="Open menu"
-          data-testid="button-mobile-menu"
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          <Menu className="w-6 h-6" />
-        </button>
+        {/* Right side: CTA button (desktop) + mobile menu toggle */}
+        <div className="ml-auto flex items-center gap-4">
+          <div className="hidden md:block">
+            <JoinWebSummitButton />
+          </div>
+
+          {/* Mobile menu toggle */}
+          <button
+            className="md:hidden text-zinc-400 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-white outline-none rounded"
+            aria-label="Open menu"
+            data-testid="button-mobile-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <Menu className="w-6 h-6" />
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu */}
@@ -71,6 +81,9 @@ export const HeroSection = (): JSX.Element => {
               {link.label}
             </Link>
           ))}
+          <div className="pt-2">
+            <JoinWebSummitButton />
+          </div>
         </div>
       )}
     </header>
