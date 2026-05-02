@@ -18,7 +18,16 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import cookieParser from "cookie-parser";
+import rateLimit from "express-rate-limit";
 import { logger } from "../lib/logger";
+
+const loginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many login attempts. Please try again in 15 minutes." },
+});
 
 const router: IRouter = Router();
 
@@ -224,8 +233,9 @@ router.post("/admin/setup", async (req: Request, res: Response) => {
   res.json({ id: user[0].id, username: user[0].username });
 });
 
-router.post("/admin/login", async (req: Request, res: Response) => {
+router.post("/admin/login", loginRateLimiter, async (req: Request, res: Response) => {
   const { username, password } = req.body as { username: string; password: string };
+  const clientIp = req.ip ?? "unknown";
   if (!username || !password) {
     res.status(400).json({ message: "Username and password required" });
     return;
@@ -234,12 +244,14 @@ router.post("/admin/login", async (req: Request, res: Response) => {
   const users = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
   const user = users[0];
   if (!user) {
+    logger.warn({ username, ip: clientIp }, "Failed admin login: unknown username");
     res.status(401).json({ message: "Invalid credentials" });
     return;
   }
 
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
+    logger.warn({ username, ip: clientIp }, "Failed admin login: invalid password");
     res.status(401).json({ message: "Invalid credentials" });
     return;
   }
