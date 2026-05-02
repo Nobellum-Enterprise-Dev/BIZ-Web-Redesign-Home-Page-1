@@ -106,23 +106,37 @@ router.post("/faces/cluster", async (_req: Request, res: Response) => {
     return;
   }
 
-  const points = allFaces.map((f) => ({
+  const taggedFaces = allFaces.filter((f) => f.personId !== null);
+  const unassignedFaces = allFaces.filter((f) => f.personId === null);
+
+  if (unassignedFaces.length === 0) {
+    res.json({ clusters: 0, noise: 0, total: 0, message: "All faces are already tagged" });
+    return;
+  }
+
+  const maxExistingCluster = taggedFaces.reduce((max, f) => {
+    return f.clusterId !== null && f.clusterId > max ? f.clusterId : max;
+  }, -1);
+
+  const points = unassignedFaces.map((f) => ({
     id: f.id,
     descriptor: f.descriptor as number[],
   }));
 
-  const labels = runDbscan(points, 0.4, 2);
+  const rawLabels = runDbscan(points, 0.4, 2);
+  const offset = maxExistingCluster + 1;
 
-  for (const [faceId, clusterId] of labels.entries()) {
+  for (const [faceId, clusterId] of rawLabels.entries()) {
+    const finalClusterId = clusterId === -1 ? null : clusterId + offset;
     await db
       .update(faces)
-      .set({ clusterId: clusterId === -1 ? null : clusterId })
+      .set({ clusterId: finalClusterId })
       .where(eq(faces.id, faceId));
   }
 
-  const clusterCount = new Set([...labels.values()].filter((v) => v !== -1)).size;
-  const noiseCount = [...labels.values()].filter((v) => v === -1).length;
-  res.json({ clusters: clusterCount, noise: noiseCount, total: allFaces.length });
+  const clusterCount = new Set([...rawLabels.values()].filter((v) => v !== -1)).size;
+  const noiseCount = [...rawLabels.values()].filter((v) => v === -1).length;
+  res.json({ clusters: clusterCount, noise: noiseCount, total: unassignedFaces.length });
 });
 
 router.get("/faces/clusters", async (_req: Request, res: Response) => {
