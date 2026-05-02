@@ -1,7 +1,15 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
+
+const DEFAULT = {
+  heading: "Stay in The Zone",
+  description:
+    "Get exclusive updates, success stories, and early access to our events right in your inbox.",
+  buttonLabel: "JOIN NOW",
+};
 
 export const WebSummitEventSection = (): JSX.Element => {
   const [email, setEmail] = useState("");
@@ -15,11 +23,17 @@ export const WebSummitEventSection = (): JSX.Element => {
     return () => mediaQuery.removeEventListener("change", listener);
   }, []);
 
+  const { data } = useQuery<typeof DEFAULT>({
+    queryKey: ["/api/content/webSummitEvent"],
+    staleTime: 30000,
+  });
+
+  const content = data ?? DEFAULT;
+
   return (
-    <section className="flex flex-col items-center w-full px-[50px] py-[60px]">
+    <section data-section="webSummitEvent" className="flex flex-col items-center w-full px-[50px] py-[60px]">
       <div className="relative flex flex-col w-full items-center justify-center gap-2.5 px-8 py-16 rounded-[18px] border-2 border-solid border-gray-700 min-h-[486px] overflow-hidden">
 
-        {/* BIZ motion background */}
         <motion.div
           className="absolute inset-0"
           style={{
@@ -31,14 +45,9 @@ export const WebSummitEventSection = (): JSX.Element => {
             scale: [1, 1.05, 1],
             y: [0, -10, 0],
           }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
         />
 
-        {/* Gradient overlay */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
@@ -50,20 +59,23 @@ export const WebSummitEventSection = (): JSX.Element => {
           }}
         />
 
-        {/* Content */}
         <div className="relative z-10 flex flex-col w-full max-w-[672px] items-center justify-center gap-7">
-          {/* Heading */}
-          <h2 className="self-stretch font-bold text-white text-4xl text-center tracking-[-1.40px] leading-9 whitespace-nowrap">
-            Stay in The Zone
+          <h2
+            data-editable="text"
+            data-field="heading"
+            className="self-stretch font-bold text-white text-4xl text-center tracking-[-1.40px] leading-9 whitespace-nowrap"
+          >
+            {content.heading}
           </h2>
 
-          {/* Subtitle */}
-          <p className="self-stretch font-normal text-gray-300 text-lg text-center tracking-[0] leading-[1.5]">
-            Get exclusive updates, success stories, and early access to our
-            events right in your inbox.
+          <p
+            data-editable="text"
+            data-field="description"
+            className="self-stretch font-normal text-gray-300 text-lg text-center tracking-[0] leading-[1.5]"
+          >
+            {content.description}
           </p>
 
-          {/* Email input + button row */}
           <div className="flex items-center justify-center gap-4 w-full">
             <Input
               type="email"
@@ -77,7 +89,7 @@ export const WebSummitEventSection = (): JSX.Element => {
               className="w-32 h-[54px] rounded-lg bg-gray-800 hover:bg-gray-700 border-0 font-medium text-white text-base text-center tracking-[0] leading-normal whitespace-nowrap"
               onClick={() => {}}
             >
-              JOIN NOW
+              {content.buttonLabel}
             </Button>
           </div>
         </div>

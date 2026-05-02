@@ -10,7 +10,7 @@ const navLinks = [
   { label: "Schedule", href: "/#schedule" },
 ];
 
-export const HeroSection = (): JSX.Element => {
+export const HeroSection = (): React.ReactElement => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [location] = useLocation();
   const [scrolled, setScrolled] = useState(false);

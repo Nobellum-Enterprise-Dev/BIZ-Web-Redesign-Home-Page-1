@@ -1,6 +1,7 @@
+import React from "react";
 import { Button } from "@/components/ui/button";
 
-export const JoinWebSummitButton = (): JSX.Element => {
+export const JoinWebSummitButton = (): React.ReactElement => {
   return (
     <Button
       variant="outline"
