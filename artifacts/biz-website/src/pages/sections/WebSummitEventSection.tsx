@@ -11,8 +11,12 @@ const DEFAULT = {
   buttonLabel: "JOIN NOW",
 };
 
+type Status = "idle" | "loading" | "success" | "error";
+
 export const WebSummitEventSection = (): React.ReactElement => {
   const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<Status>("idle");
+  const [message, setMessage] = useState("");
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -29,6 +33,43 @@ export const WebSummitEventSection = (): React.ReactElement => {
   });
 
   const content = data ?? DEFAULT;
+
+  const handleSubscribe = async () => {
+    if (!email.trim()) {
+      setStatus("error");
+      setMessage("Please enter your email address.");
+      return;
+    }
+
+    setStatus("loading");
+    setMessage("");
+
+    try {
+      const res = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+
+      const json = (await res.json()) as { success?: boolean; message?: string };
+
+      if (res.ok && json.success) {
+        setStatus("success");
+        setMessage("You're in! Check your inbox for updates.");
+        setEmail("");
+      } else {
+        setStatus("error");
+        setMessage(json.message ?? "Something went wrong. Please try again.");
+      }
+    } catch {
+      setStatus("error");
+      setMessage("Network error. Please check your connection and try again.");
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") void handleSubscribe();
+  };
 
   return (
     <section data-section="webSummitEvent" className="flex flex-col items-center w-full px-[50px] py-[60px]">
@@ -76,22 +117,39 @@ export const WebSummitEventSection = (): React.ReactElement => {
             {content.description}
           </p>
 
-          <div className="flex items-center justify-center gap-4 w-full">
-            <Input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-[254px] h-[54px] bg-white rounded-lg border border-solid border-gray-200 font-normal text-[#adaebc] text-lg tracking-[0] leading-7 placeholder:text-[#adaebc] placeholder:text-lg"
-            />
+          {status === "success" ? (
+            <div className="flex items-center justify-center w-full">
+              <p className="text-green-400 font-medium text-base text-center">{message}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 w-full">
+              <div className="flex items-center justify-center gap-4 w-full">
+                <Input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (status === "error") setStatus("idle");
+                  }}
+                  onKeyDown={handleKeyDown}
+                  disabled={status === "loading"}
+                  className="w-[254px] h-[54px] bg-white rounded-lg border border-solid border-gray-200 font-normal text-[#adaebc] text-lg tracking-[0] leading-7 placeholder:text-[#adaebc] placeholder:text-lg"
+                />
 
-            <Button
-              className="w-32 h-[54px] rounded-lg bg-gray-800 hover:bg-gray-700 border-0 font-medium text-white text-base text-center tracking-[0] leading-normal whitespace-nowrap"
-              onClick={() => {}}
-            >
-              {content.buttonLabel}
-            </Button>
-          </div>
+                <Button
+                  className="w-32 h-[54px] rounded-lg bg-gray-800 hover:bg-gray-700 border-0 font-medium text-white text-base text-center tracking-[0] leading-normal whitespace-nowrap disabled:opacity-60"
+                  onClick={() => void handleSubscribe()}
+                  disabled={status === "loading"}
+                >
+                  {status === "loading" ? "..." : content.buttonLabel}
+                </Button>
+              </div>
+              {status === "error" && message && (
+                <p className="text-red-400 text-sm text-center">{message}</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>

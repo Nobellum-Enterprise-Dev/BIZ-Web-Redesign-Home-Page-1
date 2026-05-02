@@ -5,6 +5,8 @@ import {
   adminSessions,
   siteContent,
   galleryImages,
+  subscribers,
+  insertSubscriberSchema,
   type InsertAdminUser,
   type InsertAdminSession,
   type InsertSiteContent,
@@ -401,6 +403,39 @@ router.delete("/admin/gallery/:id", async (req: Request, res: Response) => {
   const filePath = path.join(UPLOADS_DIR, image.filename);
   if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   await db.delete(galleryImages).where(eq(galleryImages.id, id));
+  res.json({ success: true });
+});
+
+router.post("/subscribe", async (req: Request, res: Response) => {
+  const parsed = insertSubscriberSchema.safeParse({
+    email: typeof (req.body as { email?: unknown }).email === "string"
+      ? (req.body as { email: string }).email.trim().toLowerCase()
+      : "",
+  });
+  if (!parsed.success) {
+    res.status(400).json({ message: "A valid email address is required." });
+    return;
+  }
+  try {
+    await db.insert(subscribers).values(parsed.data).onConflictDoNothing();
+    res.json({ success: true });
+  } catch (err) {
+    logger.error({ err }, "Failed to insert subscriber");
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+});
+
+router.get("/admin/subscribers", requireAdmin, async (_req: Request, res: Response) => {
+  const rows = await db
+    .select()
+    .from(subscribers)
+    .orderBy(subscribers.subscribedAt);
+  res.json(rows);
+});
+
+router.delete("/admin/subscribers/:id", requireAdmin, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  await db.delete(subscribers).where(eq(subscribers.id, id));
   res.json({ success: true });
 });
 

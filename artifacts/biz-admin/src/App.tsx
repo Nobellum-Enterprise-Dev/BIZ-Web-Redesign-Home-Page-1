@@ -8,6 +8,7 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { GalleryManagerPage } from "@/pages/GalleryManagerPage";
 import { FaceTaggingPage } from "@/pages/FaceTaggingPage";
 import { ContentManagerPage } from "@/pages/ContentManagerPage";
+import SubscribersPage from "@/pages/subscribers";
 
 function Router() {
   return (
@@ -17,6 +18,7 @@ function Router() {
         <Route path="/gallery" component={GalleryManagerPage} />
         <Route path="/faces" component={FaceTaggingPage} />
         <Route path="/content" component={ContentManagerPage} />
+        <Route path="/subscribers" component={SubscribersPage} />
         <Route>
           <div className="flex items-center justify-center h-full text-zinc-500">Page not found</div>
         </Route>

@@ -70,3 +70,15 @@ export const insertAdminSessionSchema = createInsertSchema(adminSessions).pick({
 });
 export type InsertAdminSession = z.infer<typeof insertAdminSessionSchema>;
 export type AdminSession = typeof adminSessions.$inferSelect;
+
+export const subscribers = pgTable("subscribers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  subscribedAt: timestamp("subscribed_at").notNull().default(sql`now()`),
+});
+
+export const insertSubscriberSchema = createInsertSchema(subscribers)
+  .pick({ email: true })
+  .extend({ email: z.email() });
+export type InsertSubscriber = z.infer<typeof insertSubscriberSchema>;
+export type Subscriber = typeof subscribers.$inferSelect;
