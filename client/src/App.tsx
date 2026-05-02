@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 
 import { HomePage } from "@/pages/HomePage";
 import { AboutPage } from "@/pages/AboutPage";
+import { GalleryPage } from "@/pages/GalleryPage";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       {/* Add pages below */}
       <Route path="/" component={HomePage} />
       <Route path="/about" component={AboutPage} />
+      <Route path="/gallery" component={GalleryPage} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>

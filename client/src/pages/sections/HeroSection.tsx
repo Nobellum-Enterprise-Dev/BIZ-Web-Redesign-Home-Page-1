@@ -5,7 +5,7 @@ import { Link, useLocation } from "wouter";
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "Speakers", href: "/#speakers" },
+  { label: "Gallery", href: "/gallery" },
   { label: "Schedule", href: "/#schedule" },
   { label: "Sponsors", href: "/#sponsors" },
 ];
