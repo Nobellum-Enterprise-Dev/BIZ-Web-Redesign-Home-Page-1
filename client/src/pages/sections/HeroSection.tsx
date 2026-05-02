@@ -1,5 +1,5 @@
 import { Menu } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { JoinWebSummitButton } from "@/components/JoinWebSummitButton";
 
@@ -13,9 +13,25 @@ const navLinks = [
 export const HeroSection = (): JSX.Element => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [location] = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 60);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   return (
-    <header className="w-full bg-transparent py-4 relative z-20">
+    <header
+      className={`w-full py-4 fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "bg-zinc-950/90 backdrop-blur-md shadow-lg"
+          : "bg-transparent"
+      }`}
+    >
       <div className="flex items-center px-6 md:px-12 max-w-7xl mx-auto relative">
         {/* Logo */}
         <Link href="/" className="flex items-center flex-shrink-0">
@@ -70,7 +86,7 @@ export const HeroSection = (): JSX.Element => {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden flex flex-col gap-4 px-6 pt-4 pb-6">
+        <div className="md:hidden flex flex-col gap-4 px-6 pt-4 pb-6 bg-zinc-950/95 backdrop-blur-md">
           {navLinks.map((link) => (
             <Link
               key={link.label}

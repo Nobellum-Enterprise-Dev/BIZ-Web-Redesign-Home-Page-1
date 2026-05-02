@@ -92,7 +92,7 @@ export const GalleryPage = (): JSX.Element => {
       <HeroSection />
 
       {/* Page header */}
-      <section className="w-full py-16 flex flex-col items-center justify-center text-center gap-4 px-6 border-b border-white/5">
+      <section className="w-full pt-28 pb-16 flex flex-col items-center justify-center text-center gap-4 px-6 border-b border-white/5">
         <div className="inline-flex items-center bg-zinc-800 rounded px-3 py-1 mb-2">
           <span className="font-semibold text-zinc-200 text-xs tracking-widest uppercase">
             Media
