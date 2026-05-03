@@ -1,38 +1,21 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { db } from "@workspace/db";
+import { logger } from "../lib/logger";
 import {
-  adminUsers,
-  adminSessions,
   siteContent,
   galleryImages,
   subscribers,
   insertSubscriberSchema,
-  type InsertAdminUser,
-  type InsertAdminSession,
   type InsertSiteContent,
   type InsertGalleryImage,
 } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
-import bcrypt from "bcryptjs";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import cookieParser from "cookie-parser";
-import rateLimit from "express-rate-limit";
-import { logger } from "../lib/logger";
 import { requireAdmin } from "../middlewares/requireAdmin";
 
-const loginRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { message: "Too many login attempts. Please try again in 15 minutes." },
-});
-
 const router: IRouter = Router();
-
-router.use(cookieParser() as unknown as (req: Request, res: Response, next: NextFunction) => void);
 
 const UPLOADS_DIR = path.resolve(process.cwd(), "public/uploads");
 if (!fs.existsSync(UPLOADS_DIR)) {
@@ -186,103 +169,9 @@ router.get("/content/:sectionKey", async (req: Request, res: Response) => {
   res.json(content.published ?? DEFAULT_CONTENT[sectionKey] ?? {});
 });
 
-router.post("/admin/setup", async (req: Request, res: Response) => {
-  const count = await db.select().from(adminUsers);
-  if (count.length > 0) {
-    res.status(403).json({ message: "Setup already completed" });
-    return;
-  }
-
-  const { username, password } = req.body as { username: string; password: string };
-  if (!username || !password) {
-    res.status(400).json({ message: "Username and password required" });
-    return;
-  }
-
-  const passwordHash = await bcrypt.hash(password, 12);
-  const user = await db
-    .insert(adminUsers)
-    .values({ username, passwordHash } as InsertAdminUser)
-    .returning();
-  res.json({ id: user[0].id, username: user[0].username });
-});
-
-router.post("/admin/login", loginRateLimiter, async (req: Request, res: Response) => {
-  const { username, password } = req.body as { username: string; password: string };
-  const clientIp = req.ip ?? "unknown";
-  if (!username || !password) {
-    res.status(400).json({ message: "Username and password required" });
-    return;
-  }
-
-  const users = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
-  const user = users[0];
-  if (!user) {
-    logger.warn({ username, ip: clientIp }, "Failed admin login: unknown username");
-    res.status(401).json({ message: "Invalid credentials" });
-    return;
-  }
-
-  const valid = await bcrypt.compare(password, user.passwordHash);
-  if (!valid) {
-    logger.warn({ username, ip: clientIp }, "Failed admin login: invalid password");
-    res.status(401).json({ message: "Invalid credentials" });
-    return;
-  }
-
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const session = await db
-    .insert(adminSessions)
-    .values({ userId: user.id, expiresAt } as InsertAdminSession)
-    .returning();
-
-  res.cookie("admin_session", session[0].id, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    expires: expiresAt,
-  });
-
-  res.json({ id: user.id, username: user.username });
-});
-
-router.post("/admin/logout", requireAdmin, async (req: Request, res: Response) => {
-  const sessionId = (req as { cookies?: { admin_session?: string } }).cookies?.admin_session;
-  if (sessionId) {
-    await db.delete(adminSessions).where(eq(adminSessions.id, sessionId));
-  }
-  res.clearCookie("admin_session");
-  res.json({ success: true });
-});
-
-router.get("/admin/me", async (req: Request, res: Response) => {
-  const sessionId = (req as { cookies?: { admin_session?: string } }).cookies?.admin_session;
-  if (!sessionId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-
-  const sessions = await db.select().from(adminSessions).where(eq(adminSessions.id, sessionId));
-  const session = sessions[0];
-  if (!session || session.expiresAt < new Date()) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-
-  const users = await db.select().from(adminUsers).where(eq(adminUsers.id, session.userId));
-  const user = users[0];
-  if (!user) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-
-  res.json({ id: user.id, username: user.username });
-});
-
-router.get("/admin/setup-needed", async (_req: Request, res: Response) => {
-  const count = await db.select().from(adminUsers);
-  res.json({ setupNeeded: count.length === 0 });
-});
+// Legacy custom admin auth (/admin/setup, /admin/login, /admin/logout,
+// /admin/me, /admin/setup-needed) has been replaced by Replit Auth.
+// See routes/auth.ts: GET /api/login, GET /api/logout, GET /api/auth/user.
 
 router.get("/admin/content/:sectionKey", requireAdmin, async (req: Request, res: Response) => {
   const sectionKey = String(req.params.sectionKey);

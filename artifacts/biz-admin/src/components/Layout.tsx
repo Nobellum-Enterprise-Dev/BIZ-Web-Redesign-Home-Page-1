@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, Images, Scan, FileText, Globe, Users } from "lucide-react";
+import { LayoutDashboard, Images, Scan, FileText, Globe, Users, LogOut } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 
 const NAV = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -12,6 +13,7 @@ const NAV = [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location, navigate] = useLocation();
+  const { user, logout } = useAuth();
 
   return (
     <div className="flex h-screen bg-black overflow-hidden">
@@ -51,9 +53,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="px-5 py-4 border-t border-white/10">
-          <p className="text-zinc-600 text-xs">Black Innovation Zone</p>
-          <p className="text-zinc-700 text-xs">Admin Portal v1.0</p>
+        <div className="px-3 py-3 border-t border-white/10 space-y-2">
+          {user && (
+            <div className="px-2 text-xs">
+              <p className="text-zinc-400 truncate">
+                {user.firstName || user.email || "Signed in"}
+              </p>
+              {user.email && user.firstName && (
+                <p className="text-zinc-600 truncate">{user.email}</p>
+              )}
+            </div>
+          )}
+          <button
+            onClick={logout}
+            data-testid="button-logout"
+            className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all w-full"
+          >
+            <LogOut className="w-4 h-4" />
+            Log out
+          </button>
+          <div className="px-2 pt-1">
+            <p className="text-zinc-600 text-xs">Black Innovation Zone</p>
+            <p className="text-zinc-700 text-xs">Admin Portal v1.0</p>
+          </div>
         </div>
       </aside>
 
