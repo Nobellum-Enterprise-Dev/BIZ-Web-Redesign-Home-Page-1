@@ -1,9 +1,13 @@
-import { Router, type IRouter, type Request, type Response } from "express";
+import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import cookieParser from "cookie-parser";
 import { db } from "@workspace/db";
 import { faces, persons, contentItems, galleryImages, rejectedPairs } from "@workspace/db/schema";
 import { eq, sql, or, and } from "drizzle-orm";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const router: IRouter = Router();
+
+router.use(cookieParser() as unknown as (req: Request, res: Response, next: NextFunction) => void);
 
 function cosineDistance(a: number[], b: number[]): number {
   let dot = 0, magA = 0, magB = 0;
@@ -63,7 +67,7 @@ function runDbscan(points: { id: number; descriptor: number[] }[], eps: number, 
   return labels;
 }
 
-router.post("/faces/index", async (req: Request, res: Response) => {
+router.post("/faces/index", requireAdmin, async (req: Request, res: Response) => {
   const { imageSrc, faceIndex, boundingBox, descriptor } = req.body as {
     imageSrc: string;
     faceIndex: number;
@@ -99,7 +103,7 @@ router.post("/faces/index", async (req: Request, res: Response) => {
   res.json(inserted[0]);
 });
 
-router.post("/faces/cluster", async (_req: Request, res: Response) => {
+router.post("/faces/cluster", requireAdmin, async (_req: Request, res: Response) => {
   const allFaces = await db.select().from(faces);
   if (allFaces.length === 0) {
     res.json({ clusters: 0, noise: 0 });
@@ -139,7 +143,7 @@ router.post("/faces/cluster", async (_req: Request, res: Response) => {
   res.json({ clusters: clusterCount, noise: noiseCount, total: unassignedFaces.length });
 });
 
-router.get("/faces/clusters", async (_req: Request, res: Response) => {
+router.get("/faces/clusters", requireAdmin, async (_req: Request, res: Response) => {
   const allFaces = await db.select().from(faces);
   const allPersons = await db.select().from(persons);
 
@@ -170,7 +174,7 @@ router.get("/faces/clusters", async (_req: Request, res: Response) => {
   res.json(result);
 });
 
-router.post("/faces/tag", async (req: Request, res: Response) => {
+router.post("/faces/tag", requireAdmin, async (req: Request, res: Response) => {
   const { clusterId, personName } = req.body as { clusterId: number; personName: string };
   if (clusterId === undefined || !personName?.trim()) {
     res.status(400).json({ message: "clusterId and personName required" });
@@ -187,6 +191,7 @@ router.post("/faces/tag", async (req: Request, res: Response) => {
   res.json({ personId: person.id, personName: person.name });
 });
 
+// Public: /persons is intentionally unprotected — the public website uses it to display tagged persons.
 router.get("/persons", async (_req: Request, res: Response) => {
   const allPersons = await db.select().from(persons);
   const facesCounts = await db
@@ -201,7 +206,7 @@ router.get("/persons", async (_req: Request, res: Response) => {
   res.json(result);
 });
 
-router.post("/faces/search", async (req: Request, res: Response) => {
+router.post("/faces/search", requireAdmin, async (req: Request, res: Response) => {
   const { descriptor } = req.body as { descriptor: number[] };
   if (!descriptor || !Array.isArray(descriptor)) {
     res.status(400).json({ message: "descriptor required" });
@@ -226,7 +231,7 @@ router.post("/faces/search", async (req: Request, res: Response) => {
   res.json(results);
 });
 
-router.post("/faces/reject-pair", async (req: Request, res: Response) => {
+router.post("/faces/reject-pair", requireAdmin, async (req: Request, res: Response) => {
   const { faceIdA, faceIdB } = req.body as { faceIdA: number; faceIdB: number };
   if (!faceIdA || !faceIdB) {
     res.status(400).json({ message: "faceIdA and faceIdB required" });
@@ -244,7 +249,7 @@ router.post("/faces/reject-pair", async (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-router.get("/faces/uncertain-pairs", async (_req: Request, res: Response) => {
+router.get("/faces/uncertain-pairs", requireAdmin, async (_req: Request, res: Response) => {
   const UNCERTAIN_LOW = 0.4;
   const UNCERTAIN_HIGH = 0.5;
 
@@ -295,7 +300,7 @@ router.get("/faces/uncertain-pairs", async (_req: Request, res: Response) => {
   res.json(result);
 });
 
-router.post("/faces/merge-clusters", async (req: Request, res: Response) => {
+router.post("/faces/merge-clusters", requireAdmin, async (req: Request, res: Response) => {
   const { clusterIdA, clusterIdB } = req.body as { clusterIdA: number; clusterIdB: number };
   if (clusterIdA === undefined || clusterIdB === undefined) {
     res.status(400).json({ message: "clusterIdA and clusterIdB required" });
@@ -305,7 +310,7 @@ router.post("/faces/merge-clusters", async (req: Request, res: Response) => {
   res.json({ success: true, mergedInto: clusterIdA });
 });
 
-router.get("/faces/stats", async (_req: Request, res: Response) => {
+router.get("/faces/stats", requireAdmin, async (_req: Request, res: Response) => {
   const totalFaces = await db.select({ count: sql<number>`count(*)` }).from(faces);
   const totalPersons = await db.select({ count: sql<number>`count(*)` }).from(persons);
   const clusteredFaces = await db
@@ -325,6 +330,7 @@ router.get("/faces/stats", async (_req: Request, res: Response) => {
   });
 });
 
+// Public: /content-items GET is intentionally unprotected — the public website reads content items to display events/announcements.
 router.get("/content-items", async (req: Request, res: Response) => {
   const type = req.query.type as string | undefined;
   const all = await db.select().from(contentItems);
@@ -332,7 +338,7 @@ router.get("/content-items", async (req: Request, res: Response) => {
   res.json(filtered.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)));
 });
 
-router.post("/content-items", async (req: Request, res: Response) => {
+router.post("/content-items", requireAdmin, async (req: Request, res: Response) => {
   const { type, title, body, status, date } = req.body as {
     type: string; title: string; body?: string; status?: string; date?: string;
   };
@@ -347,7 +353,7 @@ router.post("/content-items", async (req: Request, res: Response) => {
   res.json(inserted[0]);
 });
 
-router.patch("/content-items/:id", async (req: Request, res: Response) => {
+router.patch("/content-items/:id", requireAdmin, async (req: Request, res: Response) => {
   const id = parseInt(String(req.params.id), 10);
   const { title, body, status, date } = req.body as {
     title?: string; body?: string; status?: string; date?: string;
@@ -361,13 +367,13 @@ router.patch("/content-items/:id", async (req: Request, res: Response) => {
   res.json(updated[0]);
 });
 
-router.delete("/content-items/:id", async (req: Request, res: Response) => {
+router.delete("/content-items/:id", requireAdmin, async (req: Request, res: Response) => {
   const id = parseInt(String(req.params.id), 10);
   await db.delete(contentItems).where(eq(contentItems.id, id));
   res.json({ success: true });
 });
 
-router.get("/dashboard/stats", async (_req: Request, res: Response) => {
+router.get("/dashboard/stats", requireAdmin, async (_req: Request, res: Response) => {
   const [galleryCount] = await db.select({ count: sql<number>`count(*)` }).from(galleryImages);
   const [faceCount] = await db.select({ count: sql<number>`count(*)` }).from(faces);
   const [personCount] = await db.select({ count: sql<number>`count(*)` }).from(persons);

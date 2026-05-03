@@ -238,18 +238,30 @@ export function FaceTaggingPage() {
 
   const { data: clusters = [], refetch: refetchClusters, isLoading: clustersLoading } = useQuery<Cluster[]>({
     queryKey: ["/api/faces/clusters"],
-    queryFn: () => fetch("/api/faces/clusters", { credentials: "include" }).then((r) => r.json()),
+    queryFn: async () => {
+      const r = await fetch("/api/faces/clusters", { credentials: "include" });
+      if (!r.ok) throw new Error(`${r.status}: ${await r.text()}`);
+      return r.json();
+    },
   });
 
   const { data: uncertainPairs = [], refetch: refetchPairs, isLoading: pairsLoading } = useQuery<UncertainPair[]>({
     queryKey: ["/api/faces/uncertain-pairs"],
-    queryFn: () => fetch("/api/faces/uncertain-pairs", { credentials: "include" }).then((r) => r.json()),
+    queryFn: async () => {
+      const r = await fetch("/api/faces/uncertain-pairs", { credentials: "include" });
+      if (!r.ok) throw new Error(`${r.status}: ${await r.text()}`);
+      return r.json();
+    },
     enabled: activeTab === "uncertain",
   });
 
   const { data: images = [] } = useQuery<GalleryImage[]>({
     queryKey: ["/api/admin/gallery"],
-    queryFn: () => fetch("/api/admin/gallery", { credentials: "include" }).then((r) => r.json()),
+    queryFn: async () => {
+      const r = await fetch("/api/admin/gallery", { credentials: "include" });
+      if (!r.ok) throw new Error(`${r.status}: ${await r.text()}`);
+      return r.json();
+    },
   });
 
   const tagMutation = useMutation({
@@ -319,14 +331,12 @@ export function FaceTaggingPage() {
       return;
     }
 
-    const imagesToProcess = images.length > 0
-      ? images.map((img) => ({ src: `/api/uploads/${img.filename}`, key: img.filename }))
-      : getFigmaImages();
-
-    if (imagesToProcess.length === 0) {
-      toast({ title: "No images", description: "Upload images in Gallery Manager first.", variant: "destructive" });
+    if (images.length === 0) {
+      toast({ title: "No images to process", description: "Upload images in Gallery Manager first, then return here to process them.", variant: "destructive" });
       return;
     }
+
+    const imagesToProcess = images.map((img) => ({ src: `/api/uploads/${img.filename}`, key: img.filename }));
 
     setProcessing(true);
     setProcessedCount(0);
@@ -357,8 +367,12 @@ export function FaceTaggingPage() {
           });
           totalFaces++;
         }
-      } catch {
-        // skip failed images silently
+      } catch (err) {
+        toast({
+          title: `Failed to process image`,
+          description: `Could not process "${key}": ${err instanceof Error ? err.message : String(err)}`,
+          variant: "destructive",
+        });
       }
 
       setProcessedCount(i + 1);
@@ -601,20 +615,6 @@ export function FaceTaggingPage() {
       )}
     </div>
   );
-}
-
-function getFigmaImages() {
-  const base = import.meta.env.BASE_URL;
-  const names = [
-    "google-1.png",
-    "google-2.png",
-    "google-3.png",
-    "google-4.png",
-    "google-5.png",
-    "google-6.png",
-    "google-7.png",
-  ];
-  return names.map((n) => ({ src: `${base}figmaAssets/${n}`, key: n }));
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {

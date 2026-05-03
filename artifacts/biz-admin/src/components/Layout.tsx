@@ -1,11 +1,13 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, Images, Scan, FileText } from "lucide-react";
+import { LayoutDashboard, Images, Scan, FileText, Globe, Users } from "lucide-react";
 
 const NAV = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
   { path: "/gallery", label: "Gallery Manager", icon: Images },
   { path: "/faces", label: "Face Tagging", icon: Scan },
   { path: "/content", label: "Content Manager", icon: FileText },
+  { path: "/web-editor", label: "Web Editor", icon: Globe },
+  { path: "/subscribers", label: "Subscribers", icon: Users },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {

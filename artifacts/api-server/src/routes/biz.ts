@@ -20,6 +20,7 @@ import fs from "fs";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import { logger } from "../lib/logger";
+import { requireAdmin } from "../middlewares/requireAdmin";
 
 const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -153,33 +154,6 @@ async function ensureSeeded() {
     await seedDefaultContent();
     seeded = true;
   }
-}
-
-interface AdminRequest extends Request {
-  adminUserId: string;
-}
-
-async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const sessionId = (req as { cookies?: { admin_session?: string } }).cookies?.admin_session;
-  if (!sessionId) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-
-  const sessions = await db.select().from(adminSessions).where(eq(adminSessions.id, sessionId));
-  const session = sessions[0];
-  if (!session) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
-  if (session.expiresAt < new Date()) {
-    await db.delete(adminSessions).where(eq(adminSessions.id, sessionId));
-    res.status(401).json({ message: "Session expired" });
-    return;
-  }
-
-  (req as AdminRequest).adminUserId = session.userId;
-  next();
 }
 
 router.use((_req, _res, next) => {
@@ -356,13 +330,14 @@ router.post("/admin/publish-all", requireAdmin, async (_req: Request, res: Respo
   res.json({ success: true });
 });
 
-router.get("/admin/gallery", async (_req: Request, res: Response) => {
+router.get("/admin/gallery", requireAdmin, async (_req: Request, res: Response) => {
   const images = await db.select().from(galleryImages);
   res.json(images.sort((a, b) => a.sortOrder - b.sortOrder));
 });
 
 router.post(
   "/admin/gallery",
+  requireAdmin,
   upload.single("image"),
   async (req: Request, res: Response) => {
     if (!req.file) {
@@ -383,7 +358,7 @@ router.post(
   }
 );
 
-router.patch("/admin/gallery/:id", async (req: Request, res: Response) => {
+router.patch("/admin/gallery/:id", requireAdmin, async (req: Request, res: Response) => {
   const id = String(req.params.id);
   const body = req.body as { alt?: string; caption?: string; sortOrder?: string | number };
   const fields: Partial<{ alt: string; caption: string; sortOrder: number }> = {};
@@ -403,7 +378,7 @@ router.patch("/admin/gallery/:id", async (req: Request, res: Response) => {
   res.json(updated[0]);
 });
 
-router.delete("/admin/gallery/:id", async (req: Request, res: Response) => {
+router.delete("/admin/gallery/:id", requireAdmin, async (req: Request, res: Response) => {
   const id = String(req.params.id);
   const images = await db.select().from(galleryImages).where(eq(galleryImages.id, id));
   const image = images[0];
