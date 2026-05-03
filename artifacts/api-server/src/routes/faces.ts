@@ -1,13 +1,11 @@
-import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
-import cookieParser from "cookie-parser";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import { faces, persons, contentItems, galleryImages, rejectedPairs } from "@workspace/db/schema";
-import { eq, sql, or, and } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import { publicReadLimiter } from "../middlewares/rateLimit";
 
 const router: IRouter = Router();
-
-router.use(cookieParser() as unknown as (req: Request, res: Response, next: NextFunction) => void);
 
 function cosineDistance(a: number[], b: number[]): number {
   let dot = 0, magA = 0, magB = 0;
@@ -192,7 +190,7 @@ router.post("/faces/tag", requireAdmin, async (req: Request, res: Response) => {
 });
 
 // Public: /persons is intentionally unprotected — the public website uses it to display tagged persons.
-router.get("/persons", async (_req: Request, res: Response) => {
+router.get("/persons", publicReadLimiter, async (_req: Request, res: Response) => {
   const allPersons = await db.select().from(persons);
   const facesCounts = await db
     .select({ personId: faces.personId, count: sql<number>`count(*)` })
@@ -331,7 +329,7 @@ router.get("/faces/stats", requireAdmin, async (_req: Request, res: Response) =>
 });
 
 // Public: /content-items GET is intentionally unprotected — the public website reads content items to display events/announcements.
-router.get("/content-items", async (req: Request, res: Response) => {
+router.get("/content-items", publicReadLimiter, async (req: Request, res: Response) => {
   const type = req.query.type as string | undefined;
   const all = await db.select().from(contentItems);
   const filtered = type ? all.filter((c) => c.type === type) : all;

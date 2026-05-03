@@ -127,6 +127,7 @@ export const WebSummitEventSection = (): React.ReactElement => {
                 <Input
                   type="email"
                   placeholder="Enter your email"
+                  aria-label="Email address for newsletter signup"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);

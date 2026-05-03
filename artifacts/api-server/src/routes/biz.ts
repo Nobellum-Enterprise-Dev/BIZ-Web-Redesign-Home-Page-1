@@ -18,6 +18,7 @@ import { z } from "zod/v4";
 import path from "path";
 import fs from "fs";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import { publicWriteLimiter } from "../middlewares/rateLimit";
 import { ObjectStorageService } from "../lib/objectStorage";
 
 const router: IRouter = Router();
@@ -284,7 +285,7 @@ router.delete("/admin/gallery/:id", requireAdmin, async (req: Request, res: Resp
   res.json({ success: true });
 });
 
-router.post("/subscribe", async (req: Request, res: Response) => {
+router.post("/subscribe", publicWriteLimiter, async (req: Request, res: Response) => {
   const parsed = insertSubscriberSchema.safeParse({
     email: typeof (req.body as { email?: unknown }).email === "string"
       ? (req.body as { email: string }).email.trim().toLowerCase()
@@ -487,47 +488,56 @@ router.delete(
   },
 );
 
-router.post("/forms/:id/submissions", async (req: Request, res: Response) => {
-  const id = String(req.params.id);
-  const rows = await db.select().from(forms).where(eq(forms.id, id));
-  const form = rows[0];
-  if (!form) {
-    res.status(404).json({ message: "Form not found" });
-    return;
-  }
-  const fields = (form.fields as FormField[]) ?? [];
-  const schema = buildSubmissionSchema(fields);
-  const body = (req.body ?? {}) as Record<string, unknown>;
-  const parsed = schema.safeParse(body.data ?? body);
-  if (!parsed.success) {
-    res.status(400).json({ message: "Invalid submission", issues: parsed.error.issues });
-    return;
-  }
-  const submitterEmailParsed = z
-    .string()
-    .email()
-    .optional()
-    .nullable()
-    .safeParse(body.submitterEmail);
-  if (!submitterEmailParsed.success) {
-    res.status(400).json({ message: "Invalid submitter email" });
-    return;
-  }
-  const submitterEmail = submitterEmailParsed.data ?? null;
-  const ip =
-    (req.headers["x-forwarded-for"]?.toString().split(",")[0].trim() ||
-      req.socket.remoteAddress ||
-      null);
-  const inserted = await db
-    .insert(formSubmissions)
-    .values({
-      formId: id,
-      data: parsed.data,
-      submitterEmail,
-      submitterIp: ip,
-    })
-    .returning();
-  res.json({ success: true, id: inserted[0]?.id });
-});
+router.post(
+  "/forms/:id/submissions",
+  publicWriteLimiter,
+  async (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    try {
+      const rows = await db.select().from(forms).where(eq(forms.id, id));
+      const form = rows[0];
+      if (!form) {
+        res.status(404).json({ message: "Form not found" });
+        return;
+      }
+      const fields = (form.fields as FormField[]) ?? [];
+      const schema = buildSubmissionSchema(fields);
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const parsed = schema.safeParse(body.data ?? body);
+      if (!parsed.success) {
+        res.status(400).json({ message: "Invalid submission", issues: parsed.error.issues });
+        return;
+      }
+      const submitterEmailParsed = z
+        .string()
+        .email()
+        .optional()
+        .nullable()
+        .safeParse(body.submitterEmail);
+      if (!submitterEmailParsed.success) {
+        res.status(400).json({ message: "Invalid submitter email" });
+        return;
+      }
+      const submitterEmail = submitterEmailParsed.data ?? null;
+      const ip =
+        req.headers["x-forwarded-for"]?.toString().split(",")[0].trim() ||
+        req.socket.remoteAddress ||
+        null;
+      const inserted = await db
+        .insert(formSubmissions)
+        .values({
+          formId: id,
+          data: parsed.data,
+          submitterEmail,
+          submitterIp: ip,
+        })
+        .returning();
+      res.json({ success: true, id: inserted[0]?.id });
+    } catch (err) {
+      req.log.error({ err, formId: id }, "Failed to record form submission");
+      res.status(500).json({ message: "Something went wrong. Please try again." });
+    }
+  },
+);
 
 export default router;

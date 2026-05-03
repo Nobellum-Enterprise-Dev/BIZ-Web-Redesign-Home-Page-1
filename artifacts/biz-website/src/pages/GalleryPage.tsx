@@ -4,26 +4,6 @@ import { X, ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { HeroSection } from "./sections/HeroSection";
 type GalleryImage = { id: string; filename: string; objectPath: string | null; alt: string; caption: string; sortOrder: number; uploadedAt: Date };
 
-const FALLBACK_IMAGES = [
-  {
-    src: "/figmaAssets/main-poster-png.png",
-    alt: "BIZ Web Summit 2024 — Main Poster",
-    caption: "Web Summit 2024",
-    span: "col-span-2 row-span-2",
-  },
-  { src: "/figmaAssets/about-team-bea.png", alt: "BEA — Black Entrepreneurship Alliance", caption: "Black Entrepreneurship Alliance", span: "" },
-  { src: "/figmaAssets/about-team-nobellum.png", alt: "Nobellum team", caption: "Nobellum", span: "" },
-  { src: "/figmaAssets/section.png", alt: "BIZ community event", caption: "Community Event", span: "" },
-  { src: "/figmaAssets/section-1.png", alt: "BIZ innovation session", caption: "Innovation Session", span: "" },
-  { src: "/figmaAssets/about-section-mission.png", alt: "Our Mission — BIZ event", caption: "Our Mission", span: "" },
-  { src: "/figmaAssets/about-team-fbc.png", alt: "Federation of Black Canadians", caption: "Federation of Black Canadians", span: "" },
-  { src: "/figmaAssets/about-section-vision.png", alt: "Our Vision — BIZ", caption: "Our Vision", span: "" },
-  { src: "/figmaAssets/about-team-bfn.png", alt: "Black Founders Network", caption: "Black Founders Network", span: "" },
-  { src: "/figmaAssets/about-section-values-left.png", alt: "BIZ community gathering", caption: "Community Gathering", span: "" },
-  { src: "/figmaAssets/about-section-values-right.png", alt: "BIZ innovation showcase", caption: "Innovation Showcase", span: "" },
-  { src: "/figmaAssets/hero-background.jpg", alt: "BIZ — Black Innovation Zone", caption: "Black Innovation Zone", span: "col-span-2" },
-];
-
 type DisplayImage = { src: string; alt: string; caption: string; span: string };
 
 export const GalleryPage = (): React.ReactElement => {
@@ -34,18 +14,15 @@ export const GalleryPage = (): React.ReactElement => {
     staleTime: 30000,
   });
 
-  // Use DB images if any exist, otherwise fall back to hardcoded images
-  const images: DisplayImage[] =
-    dbImages && dbImages.length > 0
-      ? dbImages
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((img, i) => ({
-            src: img.objectPath ? `/api/storage${img.objectPath}` : `/api/uploads/${img.filename}`,
-            alt: img.alt || img.filename,
-            caption: img.caption || "",
-            span: i === 0 ? "col-span-2 row-span-2" : i === dbImages.length - 1 ? "col-span-2" : "",
-          }))
-      : FALLBACK_IMAGES;
+  const images: DisplayImage[] = (dbImages ?? [])
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((img, i, arr) => ({
+      src: img.objectPath ? `/api/storage${img.objectPath}` : `/api/uploads/${img.filename}`,
+      alt: img.alt || img.filename,
+      caption: img.caption || "",
+      span: i === 0 ? "col-span-2 row-span-2" : i === arr.length - 1 ? "col-span-2" : "",
+    }));
 
   const closeLightbox = () => setLightbox(null);
   const prev = () => setLightbox((i) => (i === null ? null : (i - 1 + images.length) % images.length));

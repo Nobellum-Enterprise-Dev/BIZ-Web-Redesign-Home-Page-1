@@ -499,8 +499,18 @@ function injectEditorScript(doc: Document, parentOrigin: string) {
         } else {
           setTimeout(addDividers, 400);
         }
+        // Watch the entire body subtree so dividers re-attach when wouter
+        // swaps pages or sections via client-side navigation.
         var obs = new MutationObserver(function() { addDividers(); });
-        obs.observe(document.body, { childList: true, subtree: false });
+        obs.observe(document.body, { childList: true, subtree: true });
+
+        // Also re-run after history navigation in the iframe (SPA routing).
+        function onNav() { setTimeout(addDividers, 200); }
+        var _push = history.pushState;
+        var _replace = history.replaceState;
+        history.pushState = function() { var r = _push.apply(this, arguments); onNav(); return r; };
+        history.replaceState = function() { var r = _replace.apply(this, arguments); onNav(); return r; };
+        window.addEventListener('popstate', onNav);
       })(${JSON.stringify(parentOrigin)});
     `;
     doc.body.appendChild(script);

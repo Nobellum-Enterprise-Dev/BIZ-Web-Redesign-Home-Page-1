@@ -1,6 +1,5 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 
 const DEFAULT = {
   badge: "Upcoming Event",
@@ -58,19 +57,26 @@ export const CallToActionSection = (): React.ReactElement => {
           </p>
 
           <div className="flex items-center gap-4">
-            <Button
-              onClick={() => content.primaryButtonHref && window.open(content.primaryButtonHref, "_blank")}
-              className="h-[52px] px-8 rounded-full bg-white hover:bg-zinc-200 border-0 font-semibold text-black text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200"
-            >
-              {content.primaryButtonLabel}
-            </Button>
+            {content.primaryButtonHref ? (
+              <a
+                href={content.primaryButtonHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center h-[52px] px-8 rounded-full bg-white hover:bg-zinc-200 border-0 font-semibold text-black text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200"
+              >
+                {content.primaryButtonLabel}
+              </a>
+            ) : null}
 
-            <button
-              onClick={() => content.secondaryButtonHref && (window.location.href = content.secondaryButtonHref)}
-              className="h-[52px] px-8 rounded-full bg-transparent border border-white/30 hover:bg-white/10 font-semibold text-white text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/50 cursor-pointer"
-            >
-              {content.secondaryButtonLabel}
-            </button>
+            {content.secondaryButtonHref ? (
+              <a
+                href={content.secondaryButtonHref}
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center h-[52px] px-8 rounded-full bg-transparent border border-white/30 hover:bg-white/10 font-semibold text-white text-sm tracking-wide uppercase whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/50 cursor-pointer"
+              >
+                {content.secondaryButtonLabel}
+              </a>
+            ) : null}
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
   updateSession,
   type SessionData,
 } from "../lib/auth";
+import { logger } from "../lib/logger";
 
 declare global {
   namespace Express {
@@ -48,7 +49,11 @@ async function refreshIfExpired(
       : session.expires_at;
     await updateSession(sid, session);
     return session;
-  } catch {
+  } catch (err) {
+    logger.warn(
+      { err, sid: sid.slice(0, 8) + "…", userId: session.user?.id },
+      "Failed to refresh access token; clearing session",
+    );
     return null;
   }
 }
