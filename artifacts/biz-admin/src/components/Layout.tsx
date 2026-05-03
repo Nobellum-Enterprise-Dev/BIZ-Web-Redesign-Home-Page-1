@@ -1,14 +1,11 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, Images, Scan, FileText, Globe, Users, LogOut } from "lucide-react";
+import { Images, Users, ClipboardList, LogOut } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 
 const NAV = [
-  { path: "/", label: "Dashboard", icon: LayoutDashboard },
-  { path: "/gallery", label: "Gallery Manager", icon: Images },
-  { path: "/faces", label: "Face Tagging", icon: Scan },
-  { path: "/content", label: "Content Manager", icon: FileText },
-  { path: "/web-editor", label: "Web Editor", icon: Globe },
+  { path: "/gallery", label: "Gallery", icon: Images },
   { path: "/subscribers", label: "Subscribers", icon: Users },
+  { path: "/forms", label: "Forms", icon: ClipboardList },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -35,11 +32,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
             Navigation
           </p>
           {NAV.map(({ path, label, icon: Icon }) => {
-            const active = location === path || (path !== "/" && location.startsWith(path));
+            const active = location === path || location.startsWith(path + "/");
             return (
               <button
                 key={path}
                 onClick={() => navigate(path)}
+                data-testid={`nav-${path.replace("/", "")}`}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left w-full ${
                   active
                     ? "bg-white text-black"

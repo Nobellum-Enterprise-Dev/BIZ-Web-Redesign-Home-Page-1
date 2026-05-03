@@ -6,10 +6,15 @@ import {
   galleryImages,
   subscribers,
   insertSubscriberSchema,
+  forms,
+  formSubmissions,
+  formUpsertSchema,
   type InsertSiteContent,
   type InsertGalleryImage,
+  type FormField,
 } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, desc, and, sql as dsql } from "drizzle-orm";
+import { z } from "zod/v4";
 import path from "path";
 import fs from "fs";
 import { requireAdmin } from "../middlewares/requireAdmin";
@@ -310,6 +315,219 @@ router.delete("/admin/subscribers/:id", requireAdmin, async (req: Request, res: 
   const id = String(req.params.id);
   await db.delete(subscribers).where(eq(subscribers.id, id));
   res.json({ success: true });
+});
+
+// ---------- Forms ----------
+
+function buildFieldValueSchema(field: FormField): z.ZodTypeAny {
+  const required = field.required;
+  switch (field.type) {
+    case "short_text":
+    case "long_text": {
+      const s = z.string();
+      const base = required ? s.min(1, "Required") : s;
+      return required ? base : base.optional().nullable();
+    }
+    case "email": {
+      const s = z.string().email();
+      return required ? s : s.optional().nullable();
+    }
+    case "number": {
+      const s = z.preprocess((v) => {
+        if (typeof v === "number") return v;
+        if (typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v))) {
+          return Number(v);
+        }
+        return v;
+      }, z.number());
+      return required ? s : s.optional().nullable();
+    }
+    case "single_select": {
+      const s = field.options && field.options.length > 0
+        ? z.enum(field.options as [string, ...string[]])
+        : z.string().min(1);
+      return required ? s : s.optional().nullable();
+    }
+    case "multi_select": {
+      const inner = field.options && field.options.length > 0
+        ? z.enum(field.options as [string, ...string[]])
+        : z.string();
+      const arr = z.array(inner);
+      const base = required ? arr.min(1, "Required") : arr;
+      return required ? base : base.optional().nullable();
+    }
+    case "checkbox": {
+      if (required) {
+        return z.literal(true, { message: "Required" });
+      }
+      return z.boolean().optional().nullable();
+    }
+    default:
+      return z.unknown();
+  }
+}
+
+function buildSubmissionSchema(fields: FormField[]) {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  for (const f of fields) {
+    shape[f.id] = buildFieldValueSchema(f);
+  }
+  return z.object(shape);
+}
+
+router.get("/admin/forms", requireAdmin, async (_req: Request, res: Response) => {
+  const rows = await db.select().from(forms).orderBy(desc(forms.createdAt));
+  // submission counts
+  const counts = await db
+    .select({
+      formId: formSubmissions.formId,
+      count: dsql<number>`count(*)::int`,
+    })
+    .from(formSubmissions)
+    .groupBy(formSubmissions.formId);
+  const countMap = new Map(counts.map((c) => [c.formId, Number(c.count)]));
+  res.json(
+    rows.map((r) => ({
+      ...r,
+      submissionCount: countMap.get(r.id) ?? 0,
+    })),
+  );
+});
+
+router.get("/admin/forms/:id", requireAdmin, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const rows = await db.select().from(forms).where(eq(forms.id, id));
+  if (!rows[0]) {
+    res.status(404).json({ message: "Form not found" });
+    return;
+  }
+  res.json(rows[0]);
+});
+
+function normalizeCover(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return objectStorageService.normalizeObjectEntityPath(path);
+}
+
+router.post("/admin/forms", requireAdmin, async (req: Request, res: Response) => {
+  const parsed = formUpsertSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Invalid form", issues: parsed.error.issues });
+    return;
+  }
+  const inserted = await db
+    .insert(forms)
+    .values({
+      title: parsed.data.title,
+      description: parsed.data.description ?? "",
+      coverObjectPath: normalizeCover(parsed.data.coverObjectPath),
+      fields: parsed.data.fields,
+    })
+    .returning();
+  res.json(inserted[0]);
+});
+
+router.patch("/admin/forms/:id", requireAdmin, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const parsed = formUpsertSchema.partial().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Invalid form", issues: parsed.error.issues });
+    return;
+  }
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+  if (parsed.data.title !== undefined) updates.title = parsed.data.title;
+  if (parsed.data.description !== undefined) updates.description = parsed.data.description;
+  if (parsed.data.coverObjectPath !== undefined) updates.coverObjectPath = normalizeCover(parsed.data.coverObjectPath);
+  if (parsed.data.fields !== undefined) updates.fields = parsed.data.fields;
+  const updated = await db.update(forms).set(updates).where(eq(forms.id, id)).returning();
+  if (!updated[0]) {
+    res.status(404).json({ message: "Form not found" });
+    return;
+  }
+  res.json(updated[0]);
+});
+
+router.delete("/admin/forms/:id", requireAdmin, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  await db.delete(formSubmissions).where(eq(formSubmissions.formId, id));
+  await db.delete(forms).where(eq(forms.id, id));
+  res.json({ success: true });
+});
+
+router.get("/admin/forms/:id/submissions", requireAdmin, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const rows = await db
+    .select()
+    .from(formSubmissions)
+    .where(eq(formSubmissions.formId, id))
+    .orderBy(desc(formSubmissions.submittedAt));
+  res.json(rows);
+});
+
+router.delete(
+  "/admin/forms/:id/submissions/:submissionId",
+  requireAdmin,
+  async (req: Request, res: Response) => {
+    const formId = String(req.params.id);
+    const submissionId = String(req.params.submissionId);
+    const deleted = await db
+      .delete(formSubmissions)
+      .where(
+        and(
+          eq(formSubmissions.id, submissionId),
+          eq(formSubmissions.formId, formId),
+        ),
+      )
+      .returning();
+    if (deleted.length === 0) {
+      res.status(404).json({ message: "Submission not found" });
+      return;
+    }
+    res.json({ success: true });
+  },
+);
+
+router.post("/forms/:id/submissions", async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const rows = await db.select().from(forms).where(eq(forms.id, id));
+  const form = rows[0];
+  if (!form) {
+    res.status(404).json({ message: "Form not found" });
+    return;
+  }
+  const fields = (form.fields as FormField[]) ?? [];
+  const schema = buildSubmissionSchema(fields);
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const parsed = schema.safeParse(body.data ?? body);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Invalid submission", issues: parsed.error.issues });
+    return;
+  }
+  const submitterEmailParsed = z
+    .string()
+    .email()
+    .optional()
+    .nullable()
+    .safeParse(body.submitterEmail);
+  if (!submitterEmailParsed.success) {
+    res.status(400).json({ message: "Invalid submitter email" });
+    return;
+  }
+  const submitterEmail = submitterEmailParsed.data ?? null;
+  const ip =
+    (req.headers["x-forwarded-for"]?.toString().split(",")[0].trim() ||
+      req.socket.remoteAddress ||
+      null);
+  const inserted = await db
+    .insert(formSubmissions)
+    .values({
+      formId: id,
+      data: parsed.data,
+      submitterEmail,
+      submitterIp: ip,
+    })
+    .returning();
+  res.json({ success: true, id: inserted[0]?.id });
 });
 
 export default router;
