@@ -42,6 +42,7 @@ export type SiteContent = typeof siteContent.$inferSelect;
 export const galleryImages = pgTable("gallery_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   filename: text("filename").notNull(),
+  objectPath: text("object_path"),
   alt: text("alt").notNull().default(""),
   caption: text("caption").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),

@@ -51,6 +51,21 @@ export interface ErrorEnvelope {
   error: string;
 }
 
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
 export type BeginBrowserLoginParams = {
   /**
    * Relative path to redirect to after login (must start with `/`). Defaults to `/`.

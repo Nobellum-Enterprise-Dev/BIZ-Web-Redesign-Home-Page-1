@@ -10,32 +10,15 @@ import {
   type InsertGalleryImage,
 } from "@workspace/db/schema";
 import { eq } from "drizzle-orm";
-import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import { ObjectStorageService } from "../lib/objectStorage";
 
 const router: IRouter = Router();
 
 const UPLOADS_DIR = path.resolve(process.cwd(), "public/uploads");
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`);
-    },
-  }),
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) cb(null, true);
-    else cb(new Error("Only image files are allowed"));
-  },
-});
+const objectStorageService = new ObjectStorageService();
 
 const DEFAULT_CONTENT: Record<string, object> = {
   introduction: {
@@ -219,6 +202,11 @@ router.post("/admin/publish-all", requireAdmin, async (_req: Request, res: Respo
   res.json({ success: true });
 });
 
+router.get("/gallery", async (_req: Request, res: Response) => {
+  const images = await db.select().from(galleryImages);
+  res.json(images.sort((a, b) => a.sortOrder - b.sortOrder));
+});
+
 router.get("/admin/gallery", requireAdmin, async (_req: Request, res: Response) => {
   const images = await db.select().from(galleryImages);
   res.json(images.sort((a, b) => a.sortOrder - b.sortOrder));
@@ -227,20 +215,27 @@ router.get("/admin/gallery", requireAdmin, async (_req: Request, res: Response) 
 router.post(
   "/admin/gallery",
   requireAdmin,
-  upload.single("image"),
   async (req: Request, res: Response) => {
-    if (!req.file) {
-      res.status(400).json({ message: "No file uploaded" });
+    const body = req.body as {
+      objectPath?: string;
+      filename?: string;
+      alt?: string;
+      caption?: string;
+      sortOrder?: number | string;
+    };
+    if (!body.objectPath || typeof body.objectPath !== "string") {
+      res.status(400).json({ message: "objectPath is required" });
       return;
     }
-    const body = req.body as { alt?: string; caption?: string; sortOrder?: string };
+    const normalized = objectStorageService.normalizeObjectEntityPath(body.objectPath);
     const image = await db
       .insert(galleryImages)
       .values({
-        filename: req.file.filename,
+        filename: body.filename ?? normalized.split("/").pop() ?? "image",
+        objectPath: normalized,
         alt: body.alt ?? "",
         caption: body.caption ?? "",
-        sortOrder: parseInt(body.sortOrder ?? "0", 10),
+        sortOrder: parseInt(String(body.sortOrder ?? 0), 10),
       } as InsertGalleryImage)
       .returning();
     res.json(image[0]);
@@ -276,8 +271,10 @@ router.delete("/admin/gallery/:id", requireAdmin, async (req: Request, res: Resp
     return;
   }
 
-  const filePath = path.join(UPLOADS_DIR, image.filename);
-  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  if (!image.objectPath) {
+    const filePath = path.join(UPLOADS_DIR, image.filename);
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  }
   await db.delete(galleryImages).where(eq(galleryImages.id, id));
   res.json({ success: true });
 });

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 type GalleryImage = {
   id: string;
   filename: string;
+  objectPath: string | null;
   alt: string;
   caption: string;
   sortOrder: number;
@@ -26,6 +27,11 @@ async function apiRequest(method: string, url: string, data?: unknown): Promise<
     throw new Error(`${res.status}: ${text}`);
   }
   return res;
+}
+
+function imageSrc(image: GalleryImage): string {
+  if (image.objectPath) return `/api/storage${image.objectPath}`;
+  return `/api/uploads/${image.filename}`;
 }
 
 export function GalleryManagerPage() {
@@ -67,26 +73,48 @@ export function GalleryManagerPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/admin/gallery"] }),
   });
 
+  async function uploadOne(file: File, sortOrder: number): Promise<boolean> {
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Invalid file", description: `${file.name} is not an image.`, variant: "destructive" });
+      return false;
+    }
+    try {
+      const reqRes = await fetch("/api/storage/uploads/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+      });
+      if (!reqRes.ok) throw new Error(`request-url ${reqRes.status}`);
+      const { uploadURL, objectPath } = (await reqRes.json()) as { uploadURL: string; objectPath: string };
+
+      const putRes = await fetch(uploadURL, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!putRes.ok) throw new Error(`PUT ${putRes.status}`);
+
+      await apiRequest("POST", "/api/admin/gallery", {
+        objectPath,
+        filename: file.name,
+        alt: file.name.replace(/\.[^/.]+$/, ""),
+        caption: "",
+        sortOrder,
+      });
+      return true;
+    } catch (err) {
+      toast({ title: "Upload failed", description: String(err), variant: "destructive" });
+      return false;
+    }
+  }
+
   async function uploadFiles(files: File[]) {
     setUploading(true);
     let successCount = 0;
     for (const file of files) {
-      if (!file.type.startsWith("image/")) {
-        toast({ title: "Invalid file", description: `${file.name} is not an image.`, variant: "destructive" });
-        continue;
-      }
-      const formData = new FormData();
-      formData.append("image", file);
-      formData.append("alt", file.name.replace(/\.[^/.]+$/, ""));
-      formData.append("caption", "");
-      formData.append("sortOrder", String(images.length + successCount));
-      try {
-        const res = await fetch("/api/admin/gallery", { method: "POST", body: formData, credentials: "include" });
-        if (!res.ok) throw new Error(await res.text());
-        successCount++;
-      } catch (err) {
-        toast({ title: "Upload failed", description: String(err), variant: "destructive" });
-      }
+      const ok = await uploadOne(file, images.length + successCount);
+      if (ok) successCount++;
     }
     setUploading(false);
     if (successCount > 0) {
@@ -187,7 +215,7 @@ export function GalleryManagerPage() {
             >
               <div className="relative aspect-square overflow-hidden">
                 <img
-                  src={`/api/uploads/${image.filename}`}
+                  src={imageSrc(image)}
                   alt={image.alt}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                 />

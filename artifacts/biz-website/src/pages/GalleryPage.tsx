@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X, ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 import { HeroSection } from "./sections/HeroSection";
-type GalleryImage = { id: string; filename: string; alt: string; caption: string; sortOrder: number; uploadedAt: Date };
+type GalleryImage = { id: string; filename: string; objectPath: string | null; alt: string; caption: string; sortOrder: number; uploadedAt: Date };
 
 const FALLBACK_IMAGES = [
   {
@@ -30,7 +30,7 @@ export const GalleryPage = (): React.ReactElement => {
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   const { data: dbImages, isLoading } = useQuery<GalleryImage[]>({
-    queryKey: ["/api/admin/gallery"],
+    queryKey: ["/api/gallery"],
     staleTime: 30000,
   });
 
@@ -40,7 +40,7 @@ export const GalleryPage = (): React.ReactElement => {
       ? dbImages
           .sort((a, b) => a.sortOrder - b.sortOrder)
           .map((img, i) => ({
-            src: `/uploads/${img.filename}`,
+            src: img.objectPath ? `/api/storage${img.objectPath}` : `/api/uploads/${img.filename}`,
             alt: img.alt || img.filename,
             caption: img.caption || "",
             span: i === 0 ? "col-span-2 row-span-2" : i === dbImages.length - 1 ? "col-span-2" : "",

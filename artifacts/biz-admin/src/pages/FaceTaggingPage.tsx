@@ -11,7 +11,7 @@ const BASE = import.meta.env.BASE_URL;
 type BoundingBox = { x: number; y: number; width: number; height: number };
 type ClusterFace = { id: number; imageSrc: string; faceIndex: number; boundingBox: BoundingBox };
 type Cluster = { clusterId: number; personId: number | null; personName: string | null; faces: ClusterFace[] };
-type GalleryImage = { id: string; filename: string };
+type GalleryImage = { id: string; filename: string; objectPath: string | null };
 type UncertainPair = {
   faceA: { id: number; imageSrc: string; faceIndex: number; boundingBox: BoundingBox; clusterId: number | null };
   faceB: { id: number; imageSrc: string; faceIndex: number; boundingBox: BoundingBox; clusterId: number | null };
@@ -336,7 +336,10 @@ export function FaceTaggingPage() {
       return;
     }
 
-    const imagesToProcess = images.map((img) => ({ src: `/api/uploads/${img.filename}`, key: img.filename }));
+    const imagesToProcess = images.map((img) => ({
+      src: img.objectPath ? `/api/storage${img.objectPath}` : `/api/uploads/${img.filename}`,
+      key: img.objectPath ?? img.filename,
+    }));
 
     setProcessing(true);
     setProcessedCount(0);
