@@ -37,12 +37,20 @@ export function GalleryManagerPage() {
   const [dragItem, setDragItem] = useState<string | null>(null);
   const [dragOverItem, setDragOverItem] = useState<string | null>(null);
 
-  const { data: images = [], isLoading } = useQuery<GalleryImage[]>({
+  const { data: images = [], isLoading, error } = useQuery<GalleryImage[]>({
     queryKey: ["/api/admin/gallery"],
-    queryFn: () => fetch("/api/admin/gallery", { credentials: "include" }).then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/admin/gallery", { credentials: "include" });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`${res.status}: ${text || res.statusText}`);
+      }
+      const json = (await res.json()) as unknown;
+      return Array.isArray(json) ? (json as GalleryImage[]) : [];
+    },
   });
 
-  const sortedImages = [...images].sort((a, b) => a.sortOrder - b.sortOrder);
+  const sortedImages = (Array.isArray(images) ? images : []).slice().sort((a, b) => a.sortOrder - b.sortOrder);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/gallery/${id}`),
@@ -148,6 +156,13 @@ export function GalleryManagerPage() {
         <ImageIcon className="w-8 h-8 text-zinc-600 mx-auto mb-2" />
         <p className="text-zinc-500 text-sm">Drag & drop images here, or click Upload Images</p>
       </div>
+
+      {error ? (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 mb-6 text-sm text-red-200">
+          Could not load gallery: {error instanceof Error ? error.message : "Unknown error"}
+          {error instanceof Error && error.message.startsWith("401") ? " — please log in to the admin API." : ""}
+        </div>
+      ) : null}
 
       {isLoading ? (
         <div className="grid grid-cols-3 gap-4">
